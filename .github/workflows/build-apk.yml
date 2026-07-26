@@ -1,4 +1,4 @@
-name: Construire l'APK
+name: "Construire l APK"
 
 on:
   push:
@@ -7,28 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Localiser le projet
-        run: |
-          # Une archive déposée telle quelle est extraite automatiquement.
-          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
-          if [ -n "$ZIP" ]; then
-            echo "Archive trouvée : $ZIP"
-            unzip -q "$ZIP" -d _extrait
-          fi
-
-          FOUND=$(find . -name pubspec.yaml -not -path "*/build/*" | head -1)
-          if [ -z "$FOUND" ]; then
-            echo "::error::Ni projet ni archive sur le dépôt."
-            exit 1
-          fi
-
-          DIR=$(dirname "$FOUND")
-          echo "PROJ=$DIR" >> $GITHUB_ENV
-          echo "Projet trouvé dans : $DIR"
 
       - uses: actions/setup-java@v4
         with:
@@ -39,40 +19,39 @@ jobs:
         with:
           channel: stable
 
-      - name: Générer le projet Android
+      - name: Preparer
         run: |
-          cd "$PROJ"
-          mv lib /tmp/lib_backup
-          cp pubspec.yaml /tmp/pubspec_backup.yaml
-          flutter create . --platforms=android \
-            --project-name muscletracker --org com.muscletracker
-          rm -rf lib && mv /tmp/lib_backup lib
-          cp /tmp/pubspec_backup.yaml pubspec.yaml
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
+          if [ -n "$ZIP" ]; then unzip -q -o "$ZIP" -d _extrait; fi
+          FOUND=$(find . -name pubspec.yaml -not -path "*/build/*" | head -1)
+          if [ -z "$FOUND" ]; then echo "::error::Projet introuvable"; exit 1; fi
+          DIR=$(dirname "$FOUND")
+          echo "PROJ=$DIR" >> $GITHUB_ENV
+          echo "Projet trouve dans $DIR"
 
-      - name: Nom affiché sur le téléphone
+      - name: Dependances
         run: |
           cd "$PROJ"
-          sed -i 's/android:label="[^"]*"/android:label="MuscleTracker"/' \
-            android/app/src/main/AndroidManifest.xml
-
-       - name: Aligner les dépendances
-        run: |
-          cd "$PROJ"
-          # intl est imposé par flutter_localizations : on suit sa version.
           sed -i 's|^  intl:.*|  intl: any|' pubspec.yaml
-          # Paquets pas encore utilisés par le code : retirés pour ne pas
-          # bloquer la compilation sur des conflits sans objet.
-          sed -i '/^  sqflite:/d;/^  path:/d;/^  path_provider:/d;/^  fl_chart:/d;/^  share_plus:/d;/^  file_picker:/d' pubspec.yaml
+          sed -i '/^  sqflite:/d;/^  path:/d;/^  path_provider:/d' pubspec.yaml
+          sed -i '/^  fl_chart:/d;/^  share_plus:/d;/^  file_picker:/d' pubspec.yaml
           sed -i 's|^  flutter_lints:.*|  flutter_lints: any|' pubspec.yaml
           sed -i 's|^  flutter_launcher_icons:.*|  flutter_launcher_icons: any|' pubspec.yaml
           cat pubspec.yaml
+          mv lib /tmp/lib_backup
+          cp pubspec.yaml /tmp/pubspec_backup.yaml
+          flutter create . --platforms=android --project-name muscletracker --org com.muscletracker
+          rm -rf lib
+          mv /tmp/lib_backup lib
+          cp /tmp/pubspec_backup.yaml pubspec.yaml
+          sed -i 's|android:label="[^"]*"|android:label="MuscleTracker"|' android/app/src/main/AndroidManifest.xml
           flutter pub get
-
-      - name: Icône de lancement
-        run: cd "$PROJ" && dart run flutter_launcher_icons || echo "Icône ignorée"
+          dart run flutter_launcher_icons || echo "Icone ignoree"
 
       - name: Compilation
-        run: cd "$PROJ" && flutter build apk --release
+        run: |
+          cd "$PROJ"
+          flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
