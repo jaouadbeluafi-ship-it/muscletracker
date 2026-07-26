@@ -55,8 +55,18 @@ jobs:
           sed -i 's/android:label="[^"]*"/android:label="MuscleTracker"/' \
             android/app/src/main/AndroidManifest.xml
 
-      - name: Dépendances
-        run: cd "$PROJ" && flutter pub get
+       - name: Aligner les dépendances
+        run: |
+          cd "$PROJ"
+          # intl est imposé par flutter_localizations : on suit sa version.
+          sed -i 's|^  intl:.*|  intl: any|' pubspec.yaml
+          # Paquets pas encore utilisés par le code : retirés pour ne pas
+          # bloquer la compilation sur des conflits sans objet.
+          sed -i '/^  sqflite:/d;/^  path:/d;/^  path_provider:/d;/^  fl_chart:/d;/^  share_plus:/d;/^  file_picker:/d' pubspec.yaml
+          sed -i 's|^  flutter_lints:.*|  flutter_lints: any|' pubspec.yaml
+          sed -i 's|^  flutter_launcher_icons:.*|  flutter_launcher_icons: any|' pubspec.yaml
+          cat pubspec.yaml
+          flutter pub get
 
       - name: Icône de lancement
         run: cd "$PROJ" && dart run flutter_launcher_icons || echo "Icône ignorée"
