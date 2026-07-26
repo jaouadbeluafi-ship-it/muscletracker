@@ -11,19 +11,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Le projet peut être à la racine ou dans un sous-dossier :
-      # on le localise au lieu de le supposer.
       - name: Localiser le projet
         run: |
+          # Une archive déposée telle quelle est extraite automatiquement.
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
+          if [ -n "$ZIP" ]; then
+            echo "Archive trouvée : $ZIP"
+            unzip -q "$ZIP" -d _extrait
+          fi
+
           FOUND=$(find . -name pubspec.yaml -not -path "*/build/*" | head -1)
           if [ -z "$FOUND" ]; then
-            echo "::error::Aucun pubspec.yaml trouvé. Les fichiers du projet n'ont pas été envoyés sur le dépôt."
+            echo "::error::Ni projet ni archive sur le dépôt."
             exit 1
           fi
+
           DIR=$(dirname "$FOUND")
           echo "PROJ=$DIR" >> $GITHUB_ENV
           echo "Projet trouvé dans : $DIR"
-          ls -la "$DIR"
 
       - uses: actions/setup-java@v4
         with:
