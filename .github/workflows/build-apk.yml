@@ -2,7 +2,6 @@ name: Construire l'APK
 
 on:
   push:
-    branches: [main, master]
   workflow_dispatch:
 
 jobs:
@@ -11,6 +10,20 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # Le projet peut être à la racine ou dans un sous-dossier :
+      # on le localise au lieu de le supposer.
+      - name: Localiser le projet
+        run: |
+          FOUND=$(find . -name pubspec.yaml -not -path "*/build/*" | head -1)
+          if [ -z "$FOUND" ]; then
+            echo "::error::Aucun pubspec.yaml trouvé. Les fichiers du projet n'ont pas été envoyés sur le dépôt."
+            exit 1
+          fi
+          DIR=$(dirname "$FOUND")
+          echo "PROJ=$DIR" >> $GITHUB_ENV
+          echo "Projet trouvé dans : $DIR"
+          ls -la "$DIR"
 
       - uses: actions/setup-java@v4
         with:
@@ -23,6 +36,7 @@ jobs:
 
       - name: Générer le projet Android
         run: |
+          cd "$PROJ"
           mv lib /tmp/lib_backup
           cp pubspec.yaml /tmp/pubspec_backup.yaml
           flutter create . --platforms=android \
@@ -32,18 +46,21 @@ jobs:
 
       - name: Nom affiché sur le téléphone
         run: |
+          cd "$PROJ"
           sed -i 's/android:label="[^"]*"/android:label="MuscleTracker"/' \
             android/app/src/main/AndroidManifest.xml
 
-      - run: flutter pub get
+      - name: Dépendances
+        run: cd "$PROJ" && flutter pub get
 
       - name: Icône de lancement
-        run: dart run flutter_launcher_icons
+        run: cd "$PROJ" && dart run flutter_launcher_icons || echo "Icône ignorée"
 
-      - run: flutter build apk --release
+      - name: Compilation
+        run: cd "$PROJ" && flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
           name: MuscleTracker-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.PROJ }}/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
