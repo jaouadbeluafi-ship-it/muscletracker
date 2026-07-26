@@ -32,6 +32,7 @@ jobs:
       - name: Dependances
         run: |
           cd "$PROJ"
+          sed -i 's|CardTheme(|CardThemeData(|' lib/core/theme.dart
           sed -i 's|^  intl:.*|  intl: any|' pubspec.yaml
           sed -i '/^  sqflite:/d;/^  path:/d;/^  path_provider:/d' pubspec.yaml
           sed -i '/^  fl_chart:/d;/^  share_plus:/d;/^  file_picker:/d' pubspec.yaml
