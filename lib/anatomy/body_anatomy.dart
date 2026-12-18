@@ -52,7 +52,7 @@ Path smoothClosedPath(List<Offset> points) {
 }
 
 abstract final class BodyAnatomy {
-  static const Map<String, Map<String, List<List<double>>>> _zones = {
+  static const Map<String, Map<MuscleGroup, List<List<double>>>> _zones = {
     'male_front': {
           MuscleGroup.shoulders: [[67, 68], [59, 75], [57, 82], [55, 90], [55, 97], [51, 104], [49, 112], [70, 112], [74, 104], [79, 97], [81, 90], [83, 82], [87, 75], [96, 68]],
           MuscleGroup.chest: [[76, 74], [76, 81], [76, 88], [76, 96], [76, 103], [76, 110], [76, 118], [112, 118], [112, 110], [112, 103], [113, 96], [113, 88], [113, 81], [113, 74]],

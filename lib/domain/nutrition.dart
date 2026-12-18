@@ -36,6 +36,7 @@
 /// ───────────────────────────────────────────────────────────────────────────
 library;
 
+import 'training_type.dart';
 import 'user_profile.dart';
 
 /// Objectif alimentaire. Les coefficients suivent les repères usuels :

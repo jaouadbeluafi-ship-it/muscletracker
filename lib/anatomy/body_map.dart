@@ -32,14 +32,6 @@ class _BodyGeometry {
         (_available.height - BodyDesign.size.height * scale) / 2,
       );
 
-  /// Polyligne ouverte (relief anatomique).
-  Path buildOpen(List<Offset> polyline) {
-    final origin = _origin;
-    return openPath([
-      for (final p in polyline) Offset(p.dx * scale + origin.dx, p.dy * scale + origin.dy)
-    ]);
-  }
-
   Path build(List<List<Offset>> polygons) {
     final path = Path();
     final origin = _origin;

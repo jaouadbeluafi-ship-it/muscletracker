@@ -40,7 +40,10 @@ jobs:
           dart run flutter_launcher_icons || echo "Icone ignoree"
 
       - name: Analyse
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+        run: |
+          # Le test genere par flutter create reference MyApp, inexistant ici.
+          rm -rf test
+          flutter analyze --no-fatal-infos --no-fatal-warnings || true
 
       - name: Compilation
         run: flutter build apk --release
