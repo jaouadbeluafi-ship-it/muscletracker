@@ -1,0 +1,71 @@
+# Version web installable sur iPhone.
+#
+# Le resultat est depose dans docs/ : GitHub Pages peut servir ce dossier
+# directement, et il reste recuperable depuis le depot sans compte.
+name: "Construire la version web"
+
+on:
+  push:
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/build-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generer la plateforme web
+        run: |
+          # web/ est deja versionne (manifeste, icones, page d'accueil) :
+          # flutter create complete ce qui manque sans l'ecraser.
+          mv lib /tmp/lib_backup
+          cp pubspec.yaml /tmp/pubspec_backup.yaml
+          flutter create . --platforms=web \
+            --project-name muscletracker --org com.muscletracker
+          rm -rf lib
+          mv /tmp/lib_backup lib
+          cp /tmp/pubspec_backup.yaml pubspec.yaml
+          rm -rf test
+
+      - name: Dependances
+        run: flutter pub get
+
+      - name: Analyse
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      # --no-web-resources-cdn embarque le moteur graphique dans le site :
+      # sans cela il serait telecharge depuis un domaine Google a chaque
+      # premier lancement, ce qui casse l'usage hors ligne.
+      - name: Compilation
+        run: flutter build web --release --no-web-resources-cdn --base-href /muscletracker/
+
+      - name: Deposer dans docs/
+        if: github.ref == 'refs/heads/main'
+        run: |
+          rm -rf docs
+          cp -r build/web docs
+          touch docs/.nojekyll
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add -f docs
+          git commit -m "Version web du $(date +%d/%m/%Y) [skip ci]" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MuscleTracker-web
+          path: build/web
