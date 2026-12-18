@@ -1,0 +1,8 @@
+# Dossiers natifs regeneres a chaque compilation
+/android/
+/ios/
+/build/
+/.dart_tool/
+.packages
+*.iml
+.idea/

@@ -19,43 +19,34 @@ jobs:
         with:
           channel: stable
 
-      - name: Preparer
+      # Les dossiers natifs ne sont pas versionnes : ils sont regeneres ici.
+      # lib/ et pubspec.yaml sont mis a l'abri le temps de l'operation, car
+      # flutter create ecrase les fichiers qu'il genere habituellement.
+      - name: Generer le projet Android
         run: |
-          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
-          if [ -n "$ZIP" ]; then unzip -q -o "$ZIP" -d _extrait; fi
-          FOUND=$(find . -name pubspec.yaml -not -path "*/build/*" | head -1)
-          if [ -z "$FOUND" ]; then echo "::error::Projet introuvable"; exit 1; fi
-          DIR=$(dirname "$FOUND")
-          echo "PROJ=$DIR" >> $GITHUB_ENV
-          echo "Projet trouve dans $DIR"
-
-      - name: Dependances
-        run: |
-          cd "$PROJ"
-          sed -i 's|CardTheme(|CardThemeData(|' lib/core/theme.dart
-          sed -i 's|^  intl:.*|  intl: any|' pubspec.yaml
-          sed -i '/^  sqflite:/d;/^  path:/d;/^  path_provider:/d' pubspec.yaml
-          sed -i '/^  fl_chart:/d;/^  share_plus:/d;/^  file_picker:/d' pubspec.yaml
-          sed -i 's|^  flutter_lints:.*|  flutter_lints: any|' pubspec.yaml
-          sed -i 's|^  flutter_launcher_icons:.*|  flutter_launcher_icons: any|' pubspec.yaml
-          cat pubspec.yaml
           mv lib /tmp/lib_backup
           cp pubspec.yaml /tmp/pubspec_backup.yaml
-          flutter create . --platforms=android --project-name muscletracker --org com.muscletracker
+          flutter create . --platforms=android \
+            --project-name muscletracker --org com.muscletracker
           rm -rf lib
           mv /tmp/lib_backup lib
           cp /tmp/pubspec_backup.yaml pubspec.yaml
-          sed -i 's|android:label="[^"]*"|android:label="MuscleTracker"|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:label="[^"]*"|android:label="MuscleTracker"|' \
+            android/app/src/main/AndroidManifest.xml
+
+      - name: Dependances
+        run: |
           flutter pub get
           dart run flutter_launcher_icons || echo "Icone ignoree"
 
+      - name: Analyse
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
       - name: Compilation
-        run: |
-          cd "$PROJ"
-          flutter build apk --release
+        run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
           name: MuscleTracker-apk
-          path: ${{ env.PROJ }}/build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error

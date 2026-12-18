@@ -1,0 +1,46 @@
+name: muscletracker
+description: Suivi de récupération musculaire pour pratiquants aux horaires irréguliers.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # État — providers manuels, aucun générateur de code à lancer.
+  flutter_riverpod: ^2.5.1
+
+
+
+  # Dates en français
+  intl: any
+
+  # Dossier de données de l'application
+  path_provider: ^2.1.3
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+  flutter_launcher_icons: any
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/
+    - assets/body/
+
+# Icône de lancement générée pour toutes les densités Android et iOS.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/logo.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/icon/logo.png"

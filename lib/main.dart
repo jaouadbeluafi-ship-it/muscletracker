@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import 'core/theme.dart';
+import 'data/persistence.dart';
+import 'state/app_state.dart';
+import 'ui/dashboard/dashboard_page.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('fr_FR');
+
+  // Les données sont lues AVANT le premier affichage. L'accueil s'ouvre
+  // donc directement sur l'état réel : pas d'indicateur de chargement, pas
+  // de corps gris qui se colorerait une demi-seconde plus tard.
+  final persistence = await Persistence.load();
+
+  runApp(
+    ProviderScope(
+      overrides: [persistenceProvider.overrideWithValue(persistence)],
+      child: const MuscleTrackerApp(),
+    ),
+  );
+}
+
+class MuscleTrackerApp extends ConsumerStatefulWidget {
+  const MuscleTrackerApp({super.key});
+
+  @override
+  ConsumerState<MuscleTrackerApp> createState() => _MuscleTrackerAppState();
+}
+
+class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
+    with WidgetsBindingObserver {
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Dès que l'application quitte le premier plan, on écrit sans attendre :
+  /// le système peut la supprimer de la mémoire à tout moment ensuite, et
+  /// une séance validée dans un vestiaire ne doit pas s'évaporer.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      ref.read(persistenceProvider).flush();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'MuscleTracker',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: ThemeMode.dark,
+      locale: const Locale('fr', 'FR'),
+      supportedLocales: const [Locale('fr', 'FR')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const DashboardPage(),
+    );
+  }
+}

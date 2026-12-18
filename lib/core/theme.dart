@@ -34,7 +34,7 @@ ThemeData buildTheme(Brightness brightness) {
     colorScheme: scheme,
     scaffoldBackgroundColor: isDark ? Palette.backgroundTop : const Color(0xFFF4F6FA),
     appBarTheme: const AppBarTheme(centerTitle: true, elevation: 0),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       elevation: 0,
       color: isDark ? Palette.cardLight : Colors.white,
       shape: RoundedRectangleBorder(

@@ -83,16 +83,34 @@ class BodyMap extends StatelessWidget {
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (details) => _handleTap(details.localPosition, geometry),
-            child: CustomPaint(
-              size: size,
-              painter: _BodyPainter(
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF0A0B10),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                // Planche anatomique en arrière-plan.
+                Positioned.fill(
+                  child: Image.asset(
+                    BodyAnatomy.imageAsset(figure, side),
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
+                CustomPaint(
+                  size: size,
+                  painter: _BodyPainter(
                 statuses: statuses,
                 side: side,
                 figure: figure,
                 highlighted: highlighted,
                 selected: selected,
-                silhouetteColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
-                strokeColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.14),
+                ),
+                  ),
+                ],
               ),
             ),
           );
@@ -147,8 +165,6 @@ class _BodyPainter extends CustomPainter {
     required this.figure,
     required this.highlighted,
     required this.selected,
-    required this.silhouetteColor,
-    required this.strokeColor,
   });
 
   final Map<MuscleGroup, MuscleStatus> statuses;
@@ -156,23 +172,10 @@ class _BodyPainter extends CustomPainter {
   final BodyFigure figure;
   final Set<MuscleGroup> highlighted;
   final Set<MuscleGroup> selected;
-  final Color silhouetteColor;
-  final Color strokeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final geometry = _BodyGeometry(size);
-
-    // Silhouette de base.
-    final silhouette = geometry.build(BodyAnatomy.silhouette(figure, side));
-    canvas.drawPath(silhouette, Paint()..color = silhouetteColor);
-    canvas.drawPath(
-      silhouette,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9 * geometry.scale
-        ..color = strokeColor,
-    );
 
     // Zones musculaires.
     for (final muscle in BodyAnatomy.drawOrder(side)) {
@@ -184,20 +187,14 @@ class _BodyPainter extends CustomPainter {
       final isHighlighted = highlighted.contains(muscle);
 
       final path = geometry.build(BodyAnatomy.polygons(muscle, side, figure: figure));
-      final bounds = path.getBounds();
 
-      // Dégradé vertical : donne le relief sans coûter en performance.
+      // Fusion multiplicative : la teinte se pose sur la planche sans
+      // masquer le relief musculaire du dessin.
       canvas.drawPath(
         path,
         Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              color.withOpacity(isSelected ? 0.95 : 0.80),
-              color.withOpacity(isSelected ? 0.70 : 0.42),
-            ],
-          ).createShader(bounds),
+          ..color = color.withOpacity(isSelected ? 0.80 : 0.62)
+          ..blendMode = BlendMode.multiply,
       );
 
       canvas.drawPath(
@@ -207,17 +204,6 @@ class _BodyPainter extends CustomPainter {
           ..strokeWidth = (isSelected ? 1.8 : 0.9) * geometry.scale
           ..color = color.withOpacity(isSelected || isHighlighted ? 1 : 0.6),
       );
-    }
-
-    // Reliefs anatomiques : purement décoratifs, jamais cliquables.
-    final detail = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8 * geometry.scale
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0x4D000000);
-
-    for (final line in BodyAnatomy.detailLines(side, figure)) {
-      canvas.drawPath(geometry.buildOpen(line), detail);
     }
   }
 
