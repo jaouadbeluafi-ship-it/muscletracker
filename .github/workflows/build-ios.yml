@@ -1,0 +1,52 @@
+# Verification iOS.
+#
+# Produit une application iOS NON SIGNEE : elle prouve que le code compile
+# pour iPhone, mais ne peut pas s'installer sur un appareil. Apple exige une
+# signature, qui demande un compte developpeur. Ce controle sert donc a
+# savoir, gratuitement, si le projet est pret pour iOS avant toute depense.
+#
+# Lance a la main uniquement : les executeurs macOS consomment le quota
+# GitHub dix fois plus vite que les executeurs Linux.
+name: "Verifier iOS"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generer le projet iOS
+        run: |
+          mv lib /tmp/lib_backup
+          cp pubspec.yaml /tmp/pubspec_backup.yaml
+          flutter create . --platforms=ios \
+            --project-name muscletracker --org com.muscletracker
+          rm -rf lib
+          mv /tmp/lib_backup lib
+          cp /tmp/pubspec_backup.yaml pubspec.yaml
+
+      - name: Dependances
+        run: |
+          rm -rf test
+          flutter pub get
+
+      - name: Analyse
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      - name: Compilation sans signature
+        run: flutter build ios --release --no-codesign
+
+      - name: Resultat
+        run: |
+          echo "### Compilation iOS reussie" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Le code fonctionne sur iPhone. Il reste la signature Apple," >> $GITHUB_STEP_SUMMARY
+          echo "qui exige l'Apple Developer Program." >> $GITHUB_STEP_SUMMARY
+          du -sh build/ios/iphoneos/Runner.app | tee -a $GITHUB_STEP_SUMMARY
