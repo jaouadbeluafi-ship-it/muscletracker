@@ -86,7 +86,7 @@ class BodyMap extends StatefulWidget {
   final BodySide side;
   final BodyFigure figure;
 
-  /// Muscles cernés d'un trait.
+  /// Muscles cochés : une pastille les marque, les autres s'effacent.
   final Set<MuscleGroup> selected;
 
   /// Fond les changements de couleur. À couper quand ils suivent un geste
@@ -242,7 +242,8 @@ class _BodyPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = (colors[muscle] ?? Colors.white).withOpacity(0.86)
+          ..color = (colors[muscle] ?? Colors.white).withOpacity(
+              selected.isEmpty || selected.contains(muscle) ? 0.86 : 0.34)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.6 * geometry.scale),
       );
     }
@@ -254,15 +255,26 @@ class _BodyPainter extends CustomPainter {
         image, source, target, picture..blendMode = BlendMode.dstIn);
     canvas.restore();
 
+    final radius = 5.4 * geometry.scale;
     for (final muscle in selected) {
-      canvas.drawPath(
-        geometry.build(BodyAnatomy.polygons(muscle, side, figure: figure)),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.4
-          ..strokeJoin = StrokeJoin.round
-          ..color = Palette.ink,
-      );
+      for (final polygon
+          in BodyAnatomy.polygons(muscle, side, figure: figure)) {
+        final center = geometry.build([polygon]).getBounds().center;
+        canvas.drawCircle(center, radius + 2, Paint()..color = Colors.white);
+        canvas.drawCircle(center, radius, Paint()..color = Palette.ink);
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx - radius * 0.45, center.dy + radius * 0.02)
+            ..lineTo(center.dx - radius * 0.1, center.dy + radius * 0.36)
+            ..lineTo(center.dx + radius * 0.48, center.dy - radius * 0.34),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = radius * 0.26
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..color = Colors.white,
+        );
+      }
     }
   }
 

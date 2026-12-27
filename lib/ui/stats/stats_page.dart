@@ -122,6 +122,13 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     List<(String, List<({DateTime monday, int count})>, int)> series,
   ) {
     final text = Theme.of(context).textTheme;
+    // Même hauteur pour les deux séries : une pastille vaut une séance partout.
+    var height = 1;
+    for (final (_, weeks, goal) in series) {
+      height = weeks.fold(math.max(height, goal), (m, w) => math.max(m, w.count));
+    }
+    height = math.min(height, 8);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Insets.lg),
@@ -141,7 +148,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                         Text('${weeks.last.count} sur $goal cette semaine',
                             style: text.labelSmall),
                         const SizedBox(height: Insets.md),
-                        _dots(title, weeks, goal),
+                        _dots(title, weeks, goal, height),
                       ],
                     ),
                   ),
@@ -158,9 +165,8 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     );
   }
 
-  Widget _dots(
-      String title, List<({DateTime monday, int count})> weeks, int goal) {
-    final height = weeks.fold(goal, (m, w) => math.max(m, w.count)).clamp(1, 8);
+  Widget _dots(String title, List<({DateTime monday, int count})> weeks,
+      int goal, int height) {
     return Semantics(
       label: '$title, séances par semaine : '
           '${weeks.map((w) => w.count).join(', ')}',

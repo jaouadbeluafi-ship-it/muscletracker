@@ -84,7 +84,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
         : hours > 0
             ? Formatters.capitalized(
                 Formatters.moment(now.add(Duration(hours: hours)), now))
-            : 'Touchez les muscles travaillés';
+            : 'Touchez un muscle';
 
     return SizedBox(
       height: 62,
@@ -165,11 +165,11 @@ class _BodyPageState extends ConsumerState<BodyPage> {
   static String _describe(MuscleStatus status, DateTime now) {
     final ready = status.readyDate;
     if (status.progress < 1 && ready != null) {
-      return 'Prêt ${Formatters.readyAt(ready, now)}';
+      return 'Repos jusqu’à ${Formatters.readyShort(ready, now)}';
     }
     return status.state == RecoveryState.neglected
-        ? 'Prêt, à réveiller'
-        : 'Prêt à travailler';
+        ? 'Longtemps sans séance'
+        : 'C’est le bon moment';
   }
 
   // -- Corps ----------------------------------------------------------------
@@ -201,7 +201,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
             Positioned(
               left: 0,
               bottom: Insets.sm,
-              child: _suggestion(suggestions.first.title, suggestions.first.muscles),
+              child: _suggestion(suggestions.first.muscles),
             ),
         ],
       );
@@ -337,7 +337,8 @@ class _BodyPageState extends ConsumerState<BodyPage> {
     );
   }
 
-  Widget _suggestion(String title, List<MuscleGroup> muscles) => TextButton(
+  /// Coche d'avance les muscles conseillés ; il ne reste qu'à enregistrer.
+  Widget _suggestion(List<MuscleGroup> muscles) => TextButton(
         style: TextButton.styleFrom(
           backgroundColor: Palette.ink,
           foregroundColor: Colors.white,
@@ -354,7 +355,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               ..addAll(muscles);
           });
         },
-        child: Text('Conseil : $title'),
+        child: const Text('Conseil'),
       );
 
   // -- Panneaux du bas ------------------------------------------------------

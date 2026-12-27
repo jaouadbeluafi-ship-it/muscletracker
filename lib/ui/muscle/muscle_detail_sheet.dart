@@ -73,7 +73,7 @@ class MuscleDetailSheet extends StatelessWidget {
               _row(context, 'Désentraînement',
                   '${(status.hoursSince! / 24).round()} jours sans stimulus'),
             if (status.readyDate != null)
-              _row(context, 'Prêt',
+              _row(context, 'Repos jusqu’à',
                   Formatters.readyAt(status.readyDate!, DateTime.now())),
 
           ],

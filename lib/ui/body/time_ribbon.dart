@@ -93,7 +93,11 @@ class TimeRibbon extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          SizedBox(height: 17, child: Stack(children: _days(context, track))),
+          SizedBox(
+            height: 17,
+            width: width,
+            child: Stack(children: _days(context, track).nonNulls.toList()),
+          ),
         ],
       );
     });
@@ -101,7 +105,7 @@ class TimeRibbon extends StatelessWidget {
 
   /// Nom de chaque jour au milieu de sa portion de ruban, quand elle est
   /// assez large pour le contenir.
-  List<Widget> _days(BuildContext context, double track) {
+  List<Widget?> _days(BuildContext context, double track) {
     final end = now.add(const Duration(hours: span));
     double x(DateTime date) =>
         _thumb / 2 + date.difference(now).inMinutes / 60 / span * track;
@@ -113,7 +117,7 @@ class TimeRibbon extends StatelessWidget {
           final next = DateTime(now.year, now.month, now.day + i + 1);
           final from = i == 0 ? 0.0 : x(day);
           final to = next.isAfter(end) ? track + _thumb : x(next);
-          if (to - from < 58) return const SizedBox.shrink();
+          if (to - from < 58) return null;
           return Positioned(
             left: from,
             width: to - from,
