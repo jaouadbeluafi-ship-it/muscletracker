@@ -205,8 +205,9 @@ enum ShiftType {
 
   /// « Matin · 5 h – 12 h », « Early shift, 5 AM – 12 PM ».
   String get label {
+    // « Repos · Journée libre » ne tenait pas dans la case.
+    if (this == rest) return tr(_french, _english);
     if (!L10n.english) return '$_french · $_frenchSchedule';
-    if (this == rest) return _english;
     String hour(int h) => L10n.twelveHour
         ? '${h % 12 == 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}'
         : '${h.toString().padLeft(2, '0')}:00';

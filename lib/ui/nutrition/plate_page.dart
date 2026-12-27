@@ -71,7 +71,7 @@ class _PlatePageState extends ConsumerState<PlatePage> {
       child: ListView(
         padding: pagePadding(context),
         children: [
-          Text(tr('Votre assiette du jour', 'Your day on a plate'), style: text.headlineSmall),
+          Text(tr('Votre assiette du jour', 'What to eat today'), style: text.headlineSmall),
           const SizedBox(height: Insets.md),
           if (plan == null)
             _missingProfile(context)
@@ -262,7 +262,7 @@ class _PlatePageState extends ConsumerState<PlatePage> {
             Text(
               tr('Chaque ligne couvre à elle seule toute la journée. '
               'Ce sont des équivalences, pas une addition.', 'Each line covers your whole day on its own. '
-                  'Pick and mix, don’t add them up.'),
+                  'These are alternatives, not a meal plan.'),
               style: text.labelSmall,
             ),
             const SizedBox(height: Insets.sm),

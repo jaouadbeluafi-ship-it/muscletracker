@@ -213,7 +213,7 @@ abstract final class NutritionCalculator {
 
   static List<FoodEquivalent> proteinExamples(int grams) => [
         FoodEquivalent(food: tr('blanc de poulet', 'chicken breast'), grams: (grams / 0.31).round(), note: tr('cuit', 'cooked')),
-        FoodEquivalent(food: tr('œufs entiers', 'whole eggs'), grams: (grams / 0.126).round(), note: tr('environ ${(grams / 0.126 / 55).round()} œufs', 'about ${(grams / 0.126 / 55).round()} large eggs')),
+        FoodEquivalent(food: tr('œufs entiers', 'eggs'), grams: (grams / 0.126).round(), note: tr('environ ${(grams / 0.126 / 55).round()} œufs', 'about ${(grams / 0.126 / 55).round()} large')),
         FoodEquivalent(food: tr('thon au naturel', 'tuna canned in water'), grams: (grams / 0.26).round(), note: tr('égoutté', 'drained')),
         FoodEquivalent(food: tr('lentilles', 'lentils'), grams: (grams / 0.09).round(), note: tr('cuites', 'cooked')),
         // Produit laitier maigre courant dans chaque pays.
@@ -233,7 +233,7 @@ abstract final class NutritionCalculator {
   static List<FoodEquivalent> fatExamples(int grams) => [
         FoodEquivalent(food: tr('huile d\'olive', 'olive oil'), grams: (grams / 1.0).round(), note: tr('environ ${(grams / 10).round()} cuillères à soupe', 'about ${(grams / 13.5).round()} tablespoons')),
         FoodEquivalent(food: tr('amandes', 'almonds'), grams: (grams / 0.50).round()),
-        FoodEquivalent(food: tr('avocat', 'avocado'), grams: (grams / 0.15).round(), note: tr('environ ${(grams / 0.15 / 200).toStringAsFixed(1)} avocat', 'about ${(grams / 0.15 / 200).toStringAsFixed(1)} avocados')),
+        FoodEquivalent(food: tr('avocat', 'avocado'), grams: (grams / 0.15).round(), note: tr('environ ${(grams / 0.15 / 200).toStringAsFixed(1)} avocat', 'about ${(grams / 0.15 / 200).toStringAsFixed(1)} whole')),
         FoodEquivalent(food: tr('beurre de cacahuète', 'peanut butter'), grams: (grams / 0.50).round()),
         FoodEquivalent(food: tr('saumon', 'salmon'), grams: (grams / 0.13).round(), note: tr('cuit', 'cooked')),
       ];
