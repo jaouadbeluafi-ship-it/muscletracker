@@ -33,6 +33,9 @@ Aucun générateur de code à lancer : pas de `build_runner`, pas de fichiers `.
 | État applicatif | `state/app_state.dart` | Complet |
 | Persistance disque | `data/persistence.dart` | Complet |
 | Compléments alimentaires | `domain/supplement.dart` | Complet |
+| Historique et correction | `ui/history/` | Complet |
+| Statistiques | `ui/stats/`, `domain/training_stats.dart` | Complet |
+| Sauvegarde / restauration | `data/backup*.dart` | Complet |
 
 ## Persistance
 
@@ -47,9 +50,7 @@ La lecture est tolérante : un champ corrompu retombe sur sa valeur par défaut,
 
 ## Ce qui reste
 
-- Écrans Historique et Statistiques (`fl_chart`), éditeur de séances types et de programme.
-- Export / import JSON (`share_plus` + `file_picker`), format identique à la version iOS.
-- Retirer la section « Avancer le temps » des réglages : outil de test, à supprimer avant publication.
+- Éditeur de séances types et de programme personnalisé.
 
 ---
 

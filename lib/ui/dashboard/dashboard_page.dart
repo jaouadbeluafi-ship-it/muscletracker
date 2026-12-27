@@ -12,6 +12,7 @@ import '../../core/theme.dart';
 import '../../domain/muscle_group.dart';
 import '../../domain/recovery.dart';
 import '../../state/app_state.dart';
+import '../history/session_sheet.dart';
 import '../muscle/muscle_detail_sheet.dart';
 import '../settings/settings_page.dart';
 import 'nutrition_card.dart';
@@ -40,10 +41,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         .where((s) => s.state == RecoveryState.ready || s.state == RecoveryState.neglected)
         .length;
 
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
+    return SafeArea(
           bottom: false,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, Insets.sm, 18, 40),
@@ -73,8 +71,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               const SupplementCard(),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -250,11 +246,31 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       color: prominent ? Palette.accent : Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(Insets.lg),
-        child: Text(
-          message,
-          style: prominent
-              ? text.titleSmall?.copyWith(color: Colors.white, height: 1.3)
-              : text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              message,
+              style: prominent
+                  ? text.titleSmall?.copyWith(color: Colors.white, height: 1.3)
+                  : text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: Insets.md),
+            if (prominent)
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Palette.ink,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => showSessionSheet(context),
+                child: const Text('Enregistrer une séance'),
+              )
+            else
+              OutlinedButton(
+                onPressed: () => showSessionSheet(context),
+                child: const Text('Enregistrer une autre séance'),
+              ),
+          ],
         ),
       ),
     );
@@ -346,22 +362,22 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
-  /// Enregistrement direct, sans confirmation : une séance saisie par erreur
-  /// s'annule d'un geste depuis l'historique.
+  /// Enregistrement direct, sans confirmation : le message affiché ensuite
+  /// permet d'annuler. La feuille ne s'ouvre que si l'utilisateur a demandé
+  /// à préciser la nature de l'entraînement.
   void _validateSession(List<MuscleGroup> muscles) {
-    HapticFeedback.mediumImpact();
-    ref.read(sessionsProvider.notifier).add(
-          WorkoutSession(
-            id: DateTime.now().microsecondsSinceEpoch.toString(),
-            date: ref.read(nowProvider),
-            muscles: muscles,
-          ),
-        );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${muscles.map((m) => m.shortName).join(' + ')} enregistrée'),
-        behavior: SnackBarBehavior.floating,
+    if (ref.read(settingsProvider).tracksTrainingType) {
+      showSessionSheet(context, muscles: muscles);
+      return;
+    }
+    final now = DateTime.now();
+    recordSession(
+      context,
+      ref,
+      WorkoutSession(
+        id: now.microsecondsSinceEpoch.toString(),
+        date: now,
+        muscles: muscles,
       ),
     );
   }

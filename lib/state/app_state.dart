@@ -5,6 +5,8 @@
 /// voient rien de tout cela : ils lisent et modifient l'état comme avant.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -181,29 +183,12 @@ class SessionStore extends StateNotifier<List<WorkoutSession>> {
     _persistence.update((s) => s.copyWith(sessions: next));
   }
 
-  void add(WorkoutSession session) => _commit([...state, session]);
-
-  /// Retire un muscle enregistré par erreur sans supprimer toute la séance.
-  /// Si c'était le dernier, la séance disparaît d'elle-même.
-  void removeMuscle(String sessionId, MuscleGroup muscle) {
-    _commit([
-      for (final session in state)
-        if (session.id != sessionId)
-          session
-        else if (session.muscles.length > 1)
-          WorkoutSession(
-            id: session.id,
-            date: session.date,
-            muscles: [
-              for (final m in session.muscles)
-                if (m != muscle) m
-            ],
-            type: session.type,
-            eccentric: session.eccentric,
-            comment: session.comment,
-          ),
-    ]);
-  }
+  /// Ajoute une séance, ou remplace celle qui porte le même identifiant.
+  void put(WorkoutSession session) => _commit([
+        for (final s in state)
+          if (s.id != session.id) s,
+        session,
+      ]..sort((a, b) => a.date.compareTo(b.date)));
 
   /// Annule une séance archivée. Comme tous les états sont recalculés depuis
   /// l'historique, les couleurs du corps se corrigent d'elles-mêmes.
@@ -226,6 +211,10 @@ class CardioStore extends StateNotifier<List<CardioEntry>> {
       ]);
 
   void remove(String id) => _commit(state.where((c) => c.id != id).toList());
+
+  /// Remet une entrée supprimée par erreur.
+  void put(CardioEntry entry) =>
+      _commit([...state.where((c) => c.id != entry.id), entry]);
 
   List<CardioEntry> thisWeek(DateTime now) {
     final start = now.subtract(Duration(days: now.weekday - 1));
@@ -320,13 +309,14 @@ Future<void> restoreSnapshot(WidgetRef ref, AppSnapshot snapshot) async {
     ..invalidate(supplementsProvider);
 }
 
-/// Décalage temporel de démonstration : permet d'observer la récupération
-/// se dérouler sans attendre. À retirer avant publication.
-final timeShiftProvider = StateProvider<int>((ref) => 0);
-
-final nowProvider = Provider<DateTime>(
-  (ref) => DateTime.now().add(Duration(hours: ref.watch(timeShiftProvider))),
-);
+/// Heure de référence des écrans, rafraîchie chaque minute et à chaque
+/// retour au premier plan : laissée ouverte, l'application montrerait sinon
+/// la récupération d'il y a plusieurs heures.
+final nowProvider = Provider<DateTime>((ref) {
+  final timer = Timer(const Duration(minutes: 1), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return DateTime.now();
+});
 
 final statusesProvider = Provider<Map<MuscleGroup, MuscleStatus>>((ref) {
   final settings = ref.watch(settingsProvider);
@@ -337,9 +327,11 @@ final statusesProvider = Provider<Map<MuscleGroup, MuscleStatus>>((ref) {
   return engine.statuses(ref.watch(sessionsProvider), now: ref.watch(nowProvider));
 });
 
-final recommendationsProvider = Provider<List<WorkoutRecommendation>>(
-  (ref) => const WorkoutRecommender().recommendations(ref.watch(statusesProvider)),
-);
+/// Vide quand les suggestions sont désactivées dans les réglages.
+final recommendationsProvider = Provider<List<WorkoutRecommendation>>((ref) {
+  if (!ref.watch(settingsProvider).showsWorkoutSuggestions) return const [];
+  return const WorkoutRecommender().recommendations(ref.watch(statusesProvider));
+});
 
 final recoveryMessageProvider = Provider<String>(
   (ref) => const WorkoutRecommender().recoveryMessage(ref.watch(statusesProvider)),

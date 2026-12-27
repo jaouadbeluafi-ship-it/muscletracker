@@ -16,6 +16,7 @@ import '../../domain/nutrition.dart';
 import '../../domain/recovery.dart';
 import '../../domain/user_profile.dart';
 import '../../state/app_state.dart';
+import 'privacy_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -50,7 +51,7 @@ class SettingsPage extends ConsumerWidget {
               _backupSection(context, ref),
               const SizedBox(height: Insets.lg),
             ],
-            _devSection(context, ref),
+            _aboutSection(context),
           ],
         ),
       ),
@@ -310,10 +311,12 @@ class SettingsPage extends ConsumerWidget {
   }
 
   static void _say(BuildContext context, String message) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ));
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ));
 
   Future<void> _save(BuildContext context, WidgetRef ref) async {
     final result = await BackupFile.save(
@@ -376,44 +379,21 @@ class SettingsPage extends ConsumerWidget {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  // -- Outils de test -------------------------------------------------------
+  // -- À propos -------------------------------------------------------------
 
-  /// Déplacé hors de l'accueil : celui-ci doit rester la vue de cinq secondes.
-  /// À retirer avant publication.
-  Widget _devSection(BuildContext context, WidgetRef ref) {
-    final shift = ref.watch(timeShiftProvider);
-    return _Card(
-      title: 'Avancer le temps',
-      subtitle: 'Outil de test, pour observer le dégradé de récupération se '
-          'dérouler sans attendre.',
-      children: [
-        Row(
-          children: [
-            Text('+${(shift / 24).round()} j',
-                style: Theme.of(context).textTheme.titleLarge),
-            const Spacer(),
-            for (final hours in [24, 72])
-              Padding(
-                padding: const EdgeInsets.only(left: Insets.sm),
-                child: OutlinedButton(
-                  onPressed: () => ref
-                      .read(timeShiftProvider.notifier)
-                      .update((v) => v + hours),
-                  child: Text('+${hours ~/ 24} j'),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(left: Insets.sm),
-              child: OutlinedButton(
-                onPressed: () => ref.read(timeShiftProvider.notifier).state = 0,
-                child: const Text('Réinit.'),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  Widget _aboutSection(BuildContext context) => _Card(
+        title: 'À propos',
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Confidentialité'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const PrivacyPage(),
+            )),
+          ),
+        ],
+      );
 }
 
 // ---------------------------------------------------------------------------

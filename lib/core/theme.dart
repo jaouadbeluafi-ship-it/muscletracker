@@ -11,6 +11,8 @@ abstract final class Palette {
   static const muted = Color(0xFF6B555C);
 
   static const accent = Color(0xFFE9482B);
+  static const cardio = Color(0xFF7C5CDB);
+  static const danger = Color(0xFFB42318);
   static const success = Color(0xFF0E9F6E);
   static const line = Color(0xFFF3E4DB);
   static const field = Color(0xFFFFF3EB);
@@ -114,6 +116,29 @@ ThemeData buildTheme() {
       ),
       margin: EdgeInsets.zero,
     ),
+    chipTheme: ChipThemeData(
+      backgroundColor: Palette.field,
+      selectedColor: Palette.ink,
+      checkmarkColor: Colors.white,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      labelStyle: text.labelMedium?.copyWith(
+        fontSize: 14.5,
+        color: WidgetStateColor.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? Colors.white : Palette.ink),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: Palette.ink,
+      height: 70,
+      labelTextStyle: WidgetStatePropertyAll(
+          text.labelSmall?.copyWith(color: Palette.ink, fontWeight: FontWeight.w600)),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? Colors.white : Palette.muted)),
+    ),
     dividerTheme: const DividerThemeData(color: Palette.line, thickness: 1),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
@@ -126,6 +151,7 @@ ThemeData buildTheme() {
     snackBarTheme: SnackBarThemeData(
       backgroundColor: Palette.ink,
       contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+      actionTextColor: Palette.backgroundTop,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     filledButtonTheme: FilledButtonThemeData(

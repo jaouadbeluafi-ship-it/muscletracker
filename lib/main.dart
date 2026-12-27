@@ -7,7 +7,7 @@ import 'anatomy/body_map.dart';
 import 'core/theme.dart';
 import 'data/persistence.dart';
 import 'state/app_state.dart';
-import 'ui/dashboard/dashboard_page.dart';
+import 'ui/home_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -54,6 +54,7 @@ class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
   /// une séance validée dans un vestiaire ne doit pas s'évaporer.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ref.invalidate(nowProvider);
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
@@ -74,7 +75,7 @@ class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const DashboardPage(),
+      home: const HomeShell(),
     );
   }
 }

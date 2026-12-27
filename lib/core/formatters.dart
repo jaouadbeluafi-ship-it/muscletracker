@@ -8,6 +8,17 @@ abstract final class Formatters {
   static final _dayMonth = DateFormat('d MMM', 'fr_FR');
   static final _time = DateFormat('HH:mm', 'fr_FR');
 
+  static final _dayAndTime = DateFormat('EEEE d MMMM · HH:mm', 'fr_FR');
+  static final _monthYear = DateFormat('MMMM y', 'fr_FR');
+  static final _dayMonthShort = DateFormat('d/MM', 'fr_FR');
+
+  static String _capitalized(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+  static String dayAndTime(DateTime date) => _capitalized(_dayAndTime.format(date));
+  static String monthYear(DateTime date) => _capitalized(_monthYear.format(date));
+  static String dayMonthShort(DateTime date) => _dayMonthShort.format(date);
+
   static String longDate(DateTime date) {
     final text = _longDate.format(date);
     return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
