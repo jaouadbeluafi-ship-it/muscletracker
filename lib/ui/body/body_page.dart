@@ -1,0 +1,533 @@
+/// Accueil : le corps est l'interface.
+///
+/// On touche les muscles travaillés, puis on enregistre. Le curseur du bas
+/// montre ce qui sera prêt à l'heure de la prochaine séance.
+library;
+
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../anatomy/body_anatomy.dart';
+import '../../anatomy/body_map.dart';
+import '../../core/formatters.dart';
+import '../../core/theme.dart';
+import '../../domain/muscle_group.dart';
+import '../../domain/recovery.dart';
+import '../../state/app_state.dart';
+import '../history/session_sheet.dart';
+import '../muscle/muscle_detail_sheet.dart';
+import '../settings/settings_page.dart';
+import 'time_ribbon.dart';
+
+class BodyPage extends ConsumerStatefulWidget {
+  const BodyPage({super.key});
+
+  @override
+  ConsumerState<BodyPage> createState() => _BodyPageState();
+}
+
+class _BodyPageState extends ConsumerState<BodyPage> {
+  static const double _panelHeight = 130;
+
+  BodySide _side = BodySide.front;
+
+  /// Muscles touchés, dans l'ordre : le dernier est décrit en haut.
+  final List<MuscleGroup> _picked = [];
+
+  @override
+  Widget build(BuildContext context) {
+    final now = ref.watch(nowProvider);
+    final hours = ref.watch(previewHoursProvider);
+    final statuses = ref.watch(previewStatusesProvider);
+
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, Insets.sm, 14, Insets.sm),
+            child: Column(
+              children: [
+                _header(statuses, now, hours),
+                Expanded(child: _figure(statuses, now, hours)),
+                SizedBox(
+                  height: _panelHeight,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: _picked.isEmpty
+                        ? _timePanel(now, hours)
+                        : _sessionPanel(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // -- En-tête --------------------------------------------------------------
+
+  Widget _header(Map<MuscleGroup, MuscleStatus> statuses, DateTime now, int hours) {
+    final text = Theme.of(context).textTheme;
+    final last = _picked.isEmpty ? null : statuses[_picked.last];
+    final ready = statuses.values.where((s) => s.progress >= 1).length;
+
+    final title = last?.muscle.displayName ??
+        (ready > 1 ? '$ready muscles prêts' : '$ready muscle prêt');
+    final subtitle = last != null
+        ? _describe(last, now)
+        : hours > 0
+            ? Formatters.capitalized(
+                Formatters.moment(now.add(Duration(hours: hours)), now))
+            : 'Touchez les muscles travaillés';
+
+    return SizedBox(
+      height: 62,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: InkWell(
+                onTap: last == null ? null : () => _openDetails(last.muscle),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 2, 4, 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(title, maxLines: 1, style: text.headlineSmall),
+                      ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodySmall),
+                          ),
+                          if (last != null) ...[
+                            const SizedBox(width: 4),
+                            const Icon(Icons.info_outline_rounded,
+                                size: 16, color: Palette.muted),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Palette.ink,
+              minimumSize: const Size(48, 46),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: const StadiumBorder(),
+              textStyle: text.labelMedium,
+            ),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              setState(() => _side =
+                  _side == BodySide.front ? BodySide.back : BodySide.front);
+            },
+            child: Text(_side == BodySide.front ? 'Voir le dos' : 'Voir la face'),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Réglages',
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Palette.ink,
+              fixedSize: const Size(46, 46),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _describe(MuscleStatus status, DateTime now) {
+    final ready = status.readyDate;
+    if (status.progress < 1 && ready != null) {
+      return 'Prêt ${Formatters.readyAt(ready, now)}';
+    }
+    return status.state == RecoveryState.neglected
+        ? 'Prêt, à réveiller'
+        : 'Prêt à travailler';
+  }
+
+  // -- Corps ----------------------------------------------------------------
+
+  Widget _figure(Map<MuscleGroup, MuscleStatus> statuses, DateTime now, int hours) {
+    final settings = ref.watch(settingsProvider);
+    final suggestions = ref.watch(recommendationsProvider);
+
+    return LayoutBuilder(builder: (context, constraints) {
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Center(
+              child: BodyMap(
+                colors: {for (final s in statuses.values) s.muscle: s.color},
+                side: _side,
+                figure: settings.figure,
+                selected: _picked.toSet(),
+                animated: hours == 0,
+                onTapMuscle: _toggle,
+              ),
+            ),
+          ),
+          ..._tags(statuses, now, constraints.biggest, settings.figure),
+          if (settings.tracksCardio)
+            Positioned(right: 0, bottom: Insets.sm, child: _cardio(settings)),
+          if (suggestions.isNotEmpty && _picked.isEmpty && hours == 0)
+            Positioned(
+              left: 0,
+              bottom: Insets.sm,
+              child: _suggestion(suggestions.first.title, suggestions.first.muscles),
+            ),
+        ],
+      );
+    });
+  }
+
+  /// Étiquettes des muscles encore au repos : le jour et l'heure, pas une
+  /// durée à calculer. Placées sur les bords, à hauteur du muscle.
+  List<Widget> _tags(Map<MuscleGroup, MuscleStatus> statuses, DateTime now,
+      Size area, BodyFigure figure) {
+    const height = 40.0, gap = 5.0;
+    final bodyHeight =
+        math.min(area.height, area.width * BodyDesign.size.height / BodyDesign.size.width);
+    final top = (area.height - bodyHeight) / 2;
+
+    final waiting = [
+      for (final muscle in BodyAnatomy.drawOrder(_side))
+        if (statuses[muscle] case final s? when s.progress < 1 && s.readyDate != null)
+          (
+            status: s,
+            y: top +
+                BodyAnatomy.centerY(muscle, _side, figure: figure) /
+                    BodyDesign.size.height *
+                    bodyHeight,
+          ),
+    ]..sort((a, b) => a.y.compareTo(b.y));
+
+    // Le coin bas droit appartient au cardio, le coin bas gauche au conseil.
+    final settings = ref.watch(settingsProvider);
+    final floors = [
+      area.height - height - (settings.showsWorkoutSuggestions ? 60 : 0),
+      area.height -
+          height -
+          (settings.tracksCardio ? 58 + 38 * math.min(settings.cardioWeeklyGoal, 3) : 0),
+    ];
+    final next = [0.0, 0.0];
+    final result = <Widget>[];
+    for (final item in waiting) {
+      // La colonne la moins remplie, sauf si le muscle y tomberait trop bas.
+      double place(int side) => math.max(next[side], item.y - height / 2);
+      var side = next[0] <= next[1] ? 0 : 1;
+      if (place(side) > floors[side]) side = 1 - side;
+      if (place(side) > floors[side]) continue;
+      final y = place(side);
+      next[side] = y + height + gap;
+
+      result.add(AnimatedPositioned(
+        key: ValueKey(item.status.muscle),
+        duration: const Duration(milliseconds: 200),
+        top: y,
+        left: side == 0 ? 0 : null,
+        right: side == 1 ? 0 : null,
+        child: IgnorePointer(child: _tag(item.status, now)),
+      ));
+    }
+    return result;
+  }
+
+  Widget _tag(MuscleStatus status, DateTime now) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.88),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(status.muscle.shortName,
+              style: text.labelSmall?.copyWith(
+                  color: Palette.ink, fontWeight: FontWeight.w700, height: 1.25)),
+          Text(Formatters.readyShort(status.readyDate!, now),
+              style: text.labelSmall?.copyWith(fontSize: 12.5, height: 1.25)),
+        ],
+      ),
+    );
+  }
+
+  /// Cardio de la semaine : une case par séance visée. Un appui sur une case
+  /// vide enregistre, un appui sur une case cochée annule.
+  Widget _cardio(Settings settings) {
+    final text = Theme.of(context).textTheme;
+    ref.watch(cardioProvider);
+    final store = ref.read(cardioProvider.notifier);
+    final done = store.thisWeek(ref.watch(nowProvider));
+    final goal = settings.cardioWeeklyGoal;
+    final boxes = math.min(goal, 3);
+
+    void toggle(bool checked, int index) {
+      HapticFeedback.selectionClick();
+      checked ? store.remove(done[index].id) : store.add();
+    }
+
+    return Container(
+      width: 62,
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.88),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Cardio',
+              style: text.labelSmall
+                  ?.copyWith(color: Palette.ink, fontWeight: FontWeight.w700, height: 1.2)),
+          Text('${done.length} sur $goal',
+              style: text.labelSmall?.copyWith(fontSize: 12.5, height: 1.2)),
+          // Au-delà de trois séances visées, les cases glissent avec le total :
+          // on garde toujours la dernière cochée et la prochaine à cocher.
+          for (var i = 0; i < boxes; i++)
+            () {
+              final first = math.max(0, math.min(done.length - boxes + 1, goal - boxes));
+              final index = first + i;
+              final checked = index < done.length;
+              return IconButton(
+                tooltip: checked ? 'Annuler cette séance cardio' : 'Cardio fait',
+                constraints: const BoxConstraints.tightFor(width: 46, height: 38),
+                padding: EdgeInsets.zero,
+                onPressed: () => toggle(checked, index),
+                icon: Icon(
+                  checked ? Icons.check_circle : Icons.circle_outlined,
+                  size: 27,
+                  color: checked ? Palette.ink : Palette.outline,
+                ),
+              );
+            }(),
+        ],
+      ),
+    );
+  }
+
+  Widget _suggestion(String title, List<MuscleGroup> muscles) => TextButton(
+        style: TextButton.styleFrom(
+          backgroundColor: Palette.ink,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(48, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: const StadiumBorder(),
+          textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 14),
+        ),
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _picked
+              ..clear()
+              ..addAll(muscles);
+          });
+        },
+        child: Text('Conseil : $title'),
+      );
+
+  // -- Panneaux du bas ------------------------------------------------------
+
+  Widget _timePanel(DateTime now, int hours) {
+    final text = Theme.of(context).textTheme;
+    final waiting = ref
+        .watch(statusesProvider)
+        .values
+        .where((s) => s.progress < 1 && s.readyDate != null)
+        .toList()
+      ..sort((a, b) => a.readyDate!.compareTo(b.readyDate!));
+    final following = waiting.isEmpty ? null : waiting.first;
+
+    return _panel(
+      key: const ValueKey('heure'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 28,
+            child: Row(
+              children: [
+                Expanded(
+                    child: Text('Quand y allez-vous ?',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelLarge)),
+                if (hours > 0)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Palette.ink,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(48, 28),
+                      textStyle: text.labelMedium?.copyWith(
+                          fontSize: 14, decoration: TextDecoration.underline),
+                    ),
+                    onPressed: () =>
+                        ref.read(previewHoursProvider.notifier).state = 0,
+                    child: const Text('Maintenant'),
+                  )
+                else if (following != null)
+                  Text(
+                      'Ensuite : ${following.muscle.shortName.toLowerCase()}',
+                      style: text.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          TimeRibbon(
+            now: now,
+            hours: hours,
+            marks: [
+              for (final s in waiting)
+                if (s.readyDate!.difference(now).inMinutes / 60 case final h
+                    when h > 0 && h <= TimeRibbon.span)
+                  h,
+            ],
+            onChanged: (h) => ref.read(previewHoursProvider.notifier).state = h,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sessionPanel() {
+    final text = Theme.of(context).textTheme;
+    return _panel(
+      key: const ValueKey('seance'),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 42,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _picked.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (_, i) => TextButton.icon(
+                style: TextButton.styleFrom(
+                  backgroundColor: Palette.field,
+                  foregroundColor: Palette.ink,
+                  padding: const EdgeInsets.fromLTRB(14, 0, 10, 0),
+                  shape: const StadiumBorder(),
+                  textStyle: text.labelMedium?.copyWith(fontSize: 14.5),
+                ),
+                iconAlignment: IconAlignment.end,
+                onPressed: () => _toggle(_picked[i]),
+                icon: const Icon(Icons.close_rounded, size: 17),
+                label: Text(_picked[i].shortName),
+              ),
+            ),
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: _save,
+                  child: const Text('Enregistrer la séance'),
+                ),
+              ),
+              const SizedBox(width: Insets.sm),
+              IconButton(
+                tooltip: 'Choisir une autre date',
+                style: IconButton.styleFrom(
+                  backgroundColor: Palette.field,
+                  foregroundColor: Palette.ink,
+                  fixedSize: const Size(54, 54),
+                ),
+                onPressed: () => _openSheet(),
+                icon: const Icon(Icons.event_rounded),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _panel({required Key key, required Widget child}) => Container(
+        key: key,
+        height: _panelHeight,
+        padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(26),
+        ),
+        child: child,
+      );
+
+  // -- Actions --------------------------------------------------------------
+
+  void _toggle(MuscleGroup muscle) {
+    HapticFeedback.selectionClick();
+    // On enregistre ce qui vient d'être fait : la projection n'a plus cours.
+    ref.read(previewHoursProvider.notifier).state = 0;
+    setState(() =>
+        _picked.contains(muscle) ? _picked.remove(muscle) : _picked.add(muscle));
+  }
+
+  /// Enregistrement direct ; le message qui suit permet d'annuler. La feuille
+  /// ne s'ouvre d'elle-même que si l'utilisateur précise la nature du travail.
+  void _save() {
+    if (ref.read(settingsProvider).tracksTrainingType) {
+      _openSheet();
+      return;
+    }
+    final now = DateTime.now();
+    recordSession(
+      context,
+      ref,
+      WorkoutSession(
+        id: now.microsecondsSinceEpoch.toString(),
+        date: now,
+        muscles: MuscleGroup.sorted(_picked.toSet()),
+      ),
+    );
+    setState(_picked.clear);
+  }
+
+  Future<void> _openSheet() async {
+    final saved = await showSessionSheet(context, muscles: _picked);
+    if (saved && mounted) setState(_picked.clear);
+  }
+
+  void _openDetails(MuscleGroup muscle) {
+    final status = ref.read(statusesProvider)[muscle];
+    if (status == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => MuscleDetailSheet(status: status),
+    );
+  }
+}

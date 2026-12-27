@@ -1,4 +1,4 @@
-/// Carte de suivi des compléments, sur l'écran d'accueil.
+/// Carte de suivi des compléments, dans l'onglet Assiette.
 ///
 /// Répond d'un coup d'œil à la seule question qui se pose vraiment :
 /// « est-ce que j'ai pris ma créatine aujourd'hui ? » Un appui coche,

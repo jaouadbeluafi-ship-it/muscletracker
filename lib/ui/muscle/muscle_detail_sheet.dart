@@ -13,16 +13,9 @@ class MuscleDetailSheet extends StatelessWidget {
   const MuscleDetailSheet({
     super.key,
     required this.status,
-    required this.onStart,
-    this.showsSuggestion = true,
   });
 
   final MuscleStatus status;
-  final VoidCallback onStart;
-
-  /// Réglage « Suggérer une séance type » : quand il est désactivé,
-  /// la fiche reste purement informative.
-  final bool showsSuggestion;
 
   @override
   Widget build(BuildContext context) {
@@ -76,28 +69,13 @@ class MuscleDetailSheet extends StatelessWidget {
             _row(context, 'Dernière séance',
                 status.lastTrained == null ? 'Jamais' : Formatters.dateAndTime(status.lastTrained!)),
             _row(context, 'Temps écoulé', Formatters.elapsed(status.hoursSince)),
-            _row(context, 'Disponibilité', '${status.availabilityPercent} %'),
             if (status.state == RecoveryState.neglected && status.hoursSince != null)
               _row(context, 'Désentraînement',
                   '${(status.hoursSince! / 24).round()} jours sans stimulus'),
             if (status.readyDate != null)
-              _row(context, 'Disponible dans',
-                  Formatters.elapsed(
-                      status.readyDate!.difference(DateTime.now()).inMinutes / 60)),
+              _row(context, 'Prêt',
+                  Formatters.readyAt(status.readyDate!, DateTime.now())),
 
-            const SizedBox(height: Insets.lg),
-            if (!showsSuggestion)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Insets.md),
-                child: Text(
-                  'Les suggestions de séance sont désactivées dans les réglages.',
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ),
-            FilledButton(
-              onPressed: onStart,
-              child: const Text('Commencer la séance'),
-            ),
           ],
         ),
       ),

@@ -118,6 +118,14 @@ abstract final class BodyAnatomy {
     return [left, right];
   }
 
+  /// Hauteur moyenne du muscle, dans l'espace de conception.
+  static double centerY(MuscleGroup muscle, BodySide side,
+      {BodyFigure figure = BodyFigure.male}) {
+    final points = polygons(muscle, side, figure: figure).firstOrNull;
+    if (points == null || points.isEmpty) return 0;
+    return points.fold(0.0, (sum, p) => sum + p.dy) / points.length;
+  }
+
   /// Ordre de rendu : les grandes masses d'abord, les petites au-dessus.
   static List<MuscleGroup> drawOrder(BodySide side) => side == BodySide.front
       ? const [

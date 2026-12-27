@@ -54,7 +54,10 @@ class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
   /// une séance validée dans un vestiaire ne doit pas s'évaporer.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ref.invalidate(nowProvider);
+    if (state == AppLifecycleState.resumed) {
+      ref.read(previewHoursProvider.notifier).state = 0;
+      ref.invalidate(nowProvider);
+    }
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {

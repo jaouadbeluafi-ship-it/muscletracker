@@ -1,31 +1,34 @@
-/// Jetons de design partagés : fond pêche, cartes blanches, accent corail.
+/// Jetons de design partagés : studio clair, cartes blanches, encre bleu nuit.
 library;
 
 import 'package:flutter/material.dart';
 
 abstract final class Palette {
-  /// Texte principal, et fond des éléments sélectionnés.
-  static const ink = Color(0xFF2A1420);
+  /// Texte principal, boutons et éléments sélectionnés. L'interface reste
+  /// neutre : la couleur vive est réservée à l'état des muscles.
+  static const ink = Color(0xFF18222F);
 
-  /// Texte secondaire : lisible sur blanc comme sur pêche.
-  static const muted = Color(0xFF6B555C);
+  /// Texte secondaire : lisible sur blanc comme sur le fond.
+  static const muted = Color(0xFF46556A);
 
-  static const accent = Color(0xFFE9482B);
-  static const cardio = Color(0xFF7C5CDB);
+  static const accent = ink;
   static const danger = Color(0xFFB42318);
-  static const success = Color(0xFF0E9F6E);
-  static const line = Color(0xFFF3E4DB);
-  static const field = Color(0xFFFFF3EB);
-  static const outline = Color(0xFFC9B4AC);
+  static const success = Color(0xFF138A5E);
+  static const line = Color(0xFFDDE4ED);
+  static const field = Color(0xFFEAEFF5);
+  static const outline = Color(0xFF93A1B3);
+
+  /// Volume de travail, dans l'écran Équilibre.
+  static const volume = Color(0xFF1254B2);
+  static const volumeNone = Color(0xFFE2E9F2);
 
   // Macronutriments
-  static const protein = accent;
-  static const carbs = Color(0xFFFFB02E);
-  static const fat = Color(0xFF7C5CDB);
+  static const protein = Color(0xFFE8536B);
+  static const carbs = Color(0xFFF4AE3D);
+  static const fat = Color(0xFF4B84E0);
 
-  static const backgroundTop = Color(0xFFFFD7B8);
-  static const backgroundMiddle = Color(0xFFFFE9DC);
-  static const backgroundBottom = Color(0xFFFFF7F1);
+  static const backgroundLight = Color(0xFFFCFDFE);
+  static const background = Color(0xFFE3E9F1);
 
   /// Assombrit une couleur d'état pour l'écrire en texte sur fond clair :
   /// le vert et l'ambre du corps y seraient illisibles tels quels.
@@ -44,10 +47,10 @@ abstract final class Insets {
   static const double md = 14;
   static const double lg = 20;
   static const double xl = 28;
-  static const double cardRadius = 28;
+  static const double cardRadius = 26;
 }
 
-const _family = 'Bricolage';
+const _family = 'Onest';
 
 ThemeData buildTheme() {
   const scheme = ColorScheme.light(
@@ -74,17 +77,17 @@ ThemeData buildTheme() {
       );
 
   final text = TextTheme(
-    displayLarge: style(58, FontWeight.w800, height: 0.95, spacing: -2.4),
-    headlineLarge: style(38, FontWeight.w800, height: 1.05, spacing: -1.3),
-    headlineSmall: style(34, FontWeight.w800, height: 1.08, spacing: -1),
-    titleLarge: style(26, FontWeight.w800, height: 1.15, spacing: -0.6),
-    titleMedium: style(18, FontWeight.w700),
-    titleSmall: style(20, FontWeight.w700, height: 1.2, spacing: -0.3),
+    displayLarge: style(46, FontWeight.w800, height: 1, spacing: -1.6),
+    headlineLarge: style(29, FontWeight.w700, height: 1.12, spacing: -0.7),
+    headlineSmall: style(25, FontWeight.w700, height: 1.15, spacing: -0.5),
+    titleLarge: style(24, FontWeight.w700, height: 1.15, spacing: -0.5),
+    titleMedium: style(17, FontWeight.w700),
+    titleSmall: style(18, FontWeight.w700, height: 1.25, spacing: -0.2),
     bodyLarge: style(16, FontWeight.w400),
-    bodyMedium: style(15.5, FontWeight.w400),
+    bodyMedium: style(15, FontWeight.w400),
     bodySmall: style(14, FontWeight.w400, color: Palette.muted),
     labelLarge: style(16, FontWeight.w700),
-    labelMedium: style(15.5, FontWeight.w600),
+    labelMedium: style(15, FontWeight.w600),
     labelSmall: style(13, FontWeight.w400, color: Palette.muted),
   );
 
@@ -99,7 +102,7 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     textTheme: text,
     canvasColor: Colors.white,
-    scaffoldBackgroundColor: Palette.backgroundBottom,
+    scaffoldBackgroundColor: Palette.background,
     appBarTheme: AppBarTheme(
       centerTitle: false,
       elevation: 0,
@@ -129,16 +132,6 @@ ThemeData buildTheme() {
             s.contains(WidgetState.selected) ? Colors.white : Palette.ink),
       ),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: Palette.ink,
-      height: 70,
-      labelTextStyle: WidgetStatePropertyAll(
-          text.labelSmall?.copyWith(color: Palette.ink, fontWeight: FontWeight.w600)),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? Colors.white : Palette.muted)),
-    ),
     dividerTheme: const DividerThemeData(color: Palette.line, thickness: 1),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
@@ -151,7 +144,7 @@ ThemeData buildTheme() {
     snackBarTheme: SnackBarThemeData(
       backgroundColor: Palette.ink,
       contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
-      actionTextColor: Palette.backgroundTop,
+      actionTextColor: const Color(0xFF8FE3C0),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -215,17 +208,17 @@ class AppBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0, 0.32, 0.72],
-            colors: [
-              Palette.backgroundTop,
-              Palette.backgroundMiddle,
-              Palette.backgroundBottom,
-            ],
+          gradient: RadialGradient(
+            center: Alignment(0, -0.15),
+            radius: 1.05,
+            colors: [Palette.backgroundLight, Palette.background],
           ),
         ),
         child: child,
       );
 }
+
+/// Marges des pages qui défilent : le contenu passe sous la barre d'onglets
+/// flottante, mais la dernière ligne reste lisible au-dessus d'elle.
+EdgeInsets pagePadding(BuildContext context) => EdgeInsets.fromLTRB(
+    18, Insets.md, 18, MediaQuery.paddingOf(context).bottom + Insets.lg);

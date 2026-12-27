@@ -1,4 +1,4 @@
-/// Statistiques : régularité, cardio, équilibre entre les muscles.
+/// Équilibre : ce qui travaille, ce qui ne travaille pas, et la régularité.
 library;
 
 import 'dart:math' as math;
@@ -6,7 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/formatters.dart';
+import '../../anatomy/body_map.dart';
 import '../../core/theme.dart';
 import '../../domain/muscle_group.dart';
 import '../../domain/training_stats.dart';
@@ -31,229 +31,214 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final sessions = ref.watch(sessionsProvider);
     final cardio = ref.watch(cardioProvider);
 
+    final rows = TrainingStats.balance(
+      sessions.map((s) => (date: s.date, muscles: s.muscles)),
+      now,
+      days: _days == 0 ? null : _days,
+    );
+    final top = rows.first.count;
+    final colors = {
+      for (final r in rows)
+        r.muscle: top == 0 || r.count == 0
+            ? Palette.volumeNone
+            : Color.lerp(const Color(0xFFA9C6EC), Palette.volume,
+                top == 1 ? 1 : (r.count - 1) / (top - 1))!,
+    };
+
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, Insets.lg, 18, 40),
+        padding: pagePadding(context),
         children: [
-          Text('Statistiques', style: text.headlineLarge),
+          Text(_headline(rows), style: text.headlineSmall),
+          const SizedBox(height: 4),
+          Text('Plus un muscle est foncé, plus il a travaillé.',
+              style: text.bodySmall),
           const SizedBox(height: Insets.md),
-          _WeeklyCard(
-            title: 'Musculation',
-            weeks: TrainingStats.weekly(sessions.map((s) => s.date), now),
-            goal: settings.weeklyGoal,
-            color: Palette.accent,
+          SegmentedButton<int>(
+            expandedInsets: EdgeInsets.zero,
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 30, label: Text('30 jours')),
+              ButtonSegment(value: 90, label: Text('90 jours')),
+              ButtonSegment(value: 0, label: Text('Tout')),
+            ],
+            selected: {_days},
+            onSelectionChanged: (v) => setState(() => _days = v.first),
           ),
-          if (settings.tracksCardio) ...[
-            const SizedBox(height: Insets.md),
-            _WeeklyCard(
-              title: 'Cardio',
-              weeks: TrainingStats.weekly(cardio.map((c) => c.date), now),
-              goal: settings.cardioWeeklyGoal,
-              color: Palette.cardio,
-            ),
-          ],
           const SizedBox(height: Insets.md),
-          _balanceCard(
-            TrainingStats.balance(
-              sessions.map((s) => (date: s.date, muscles: s.muscles)),
-              now,
-              days: _days == 0 ? null : _days,
-            ),
+          Row(
+            children: [
+              for (final side in BodySide.values)
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 380),
+                    child: Semantics(
+                      image: true,
+                      label: 'Volume de travail, ${side.title.toLowerCase()}. '
+                          'Le détail est dans la liste.',
+                      child: BodyMap(
+                          colors: colors, side: side, figure: settings.figure),
+                    ),
+                  ),
+                ),
+            ],
           ),
+          const SizedBox(height: Insets.lg),
+          _weeks(context, [
+            (
+              'Musculation',
+              TrainingStats.weekly(sessions.map((s) => s.date), now),
+              settings.weeklyGoal
+            ),
+            if (settings.tracksCardio)
+              (
+                'Cardio',
+                TrainingStats.weekly(cardio.map((c) => c.date), now),
+                settings.cardioWeeklyGoal
+              ),
+          ]),
+          const SizedBox(height: Insets.md),
+          _list(context, rows),
         ],
       ),
     );
   }
 
-  Widget _balanceCard(List<({MuscleGroup muscle, int count})> rows) {
-    final text = Theme.of(context).textTheme;
-    final top = math.max(1, rows.first.count);
-    final missing = [
-      for (final r in rows)
-        if (r.count == 0) r.muscle.displayName
-    ];
-    final empty = rows.first.count == 0;
+  /// Le constat le plus utile, en une phrase.
+  String _headline(List<({MuscleGroup muscle, int count})> rows) {
+    if (rows.first.count == 0) return 'Aucune séance sur cette période';
+    final idle = [for (final r in rows) if (r.count == 0) r.muscle.displayName];
+    if (idle.isEmpty) return 'Tous vos muscles ont travaillé';
+    if (idle.length > 3) return '${idle.length} muscles n’ont pas travaillé';
+    final names = idle.length == 1
+        ? idle.first
+        : '${idle.sublist(0, idle.length - 1).join(', ')} et ${idle.last}';
+    return 'Pas travaillés : ${names.toLowerCase()}';
+  }
 
+  Widget _weeks(
+    BuildContext context,
+    List<(String, List<({DateTime monday, int count})>, int)> series,
+  ) {
+    final text = Theme.of(context).textTheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Insets.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Équilibre entre les muscles', style: text.titleSmall),
-            Text('Nombre de séances par muscle', style: text.bodySmall),
-            const SizedBox(height: Insets.md),
-            SegmentedButton<int>(
-              expandedInsets: EdgeInsets.zero,
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 30, label: Text('30 jours')),
-                ButtonSegment(value: 90, label: Text('90 jours')),
-                ButtonSegment(value: 0, label: Text('Tout')),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final (i, (title, weeks, goal)) in series.indexed) ...[
+                  if (i > 0) const SizedBox(width: Insets.lg),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: text.labelMedium),
+                        Text('${weeks.last.count} sur $goal cette semaine',
+                            style: text.labelSmall),
+                        const SizedBox(height: Insets.md),
+                        _dots(title, weeks, goal),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-              selected: {_days},
-              onSelectionChanged: (v) => setState(() => _days = v.first),
             ),
             const SizedBox(height: Insets.md),
-            if (empty)
-              Text('Aucune séance sur cette période.', style: text.bodyMedium)
-            else ...[
-              for (final row in rows)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 96,
-                        child: Text(row.muscle.shortName,
-                            style: text.bodyMedium),
-                      ),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: row.count / top,
-                            child: Container(
-                              height: 14,
-                              decoration: const BoxDecoration(
-                                color: Palette.accent,
-                                borderRadius:
-                                    BorderRadius.horizontal(right: Radius.circular(4)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 34,
-                        child: Text('${row.count}',
-                            textAlign: TextAlign.right, style: text.labelMedium),
-                      ),
-                    ],
-                  ),
-                ),
-              if (missing.isNotEmpty) ...[
-                const SizedBox(height: Insets.sm),
-                Text('Pas travaillé sur la période : ${missing.join(', ')}.',
-                    style: text.bodySmall),
-              ],
-            ],
+            Text('Huit dernières semaines, la semaine en cours à droite. '
+                'Une pastille pleine : une séance.',
+                style: text.labelSmall),
           ],
         ),
       ),
     );
   }
-}
 
-/// Huit dernières semaines, avec l'objectif en repère.
-class _WeeklyCard extends StatelessWidget {
-  const _WeeklyCard({
-    required this.title,
-    required this.weeks,
-    required this.goal,
-    required this.color,
-  });
+  Widget _dots(
+      String title, List<({DateTime monday, int count})> weeks, int goal) {
+    final height = weeks.fold(goal, (m, w) => math.max(m, w.count)).clamp(1, 8);
+    return Semantics(
+      label: '$title, séances par semaine : '
+          '${weeks.map((w) => w.count).join(', ')}',
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final week in weeks)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Column(
+                  children: [
+                    for (var i = height - 1; i >= 0; i--)
+                      Container(
+                        height: 10,
+                        margin: const EdgeInsets.only(top: 3),
+                        decoration: BoxDecoration(
+                          color: i < week.count
+                              ? Palette.volume
+                              : i < goal
+                                  ? Palette.line
+                                  : Colors.transparent,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
-  final String title;
-  final List<({DateTime monday, int count})> weeks;
-  final int goal;
-  final Color color;
-
-  static const double _plot = 96;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _list(BuildContext context, List<({MuscleGroup muscle, int count})> rows) {
     final text = Theme.of(context).textTheme;
-    final current = weeks.last.count;
-    final top = weeks.fold(goal, (m, w) => math.max(m, w.count));
-    final unit = _plot / top;
-
+    final top = math.max(1, rows.first.count);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Insets.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: text.titleSmall),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('$current', style: text.displayLarge),
-                const SizedBox(width: Insets.sm),
-                Expanded(
-                  child: Text(
-                    current >= goal
-                        ? 'cette semaine · objectif de $goal atteint'
-                        : 'cette semaine · objectif $goal',
-                    style: text.bodySmall,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: Insets.md),
-            SizedBox(
-              height: _plot + 20,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: goal * unit,
-                    child: Container(height: 1, color: Palette.outline),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (final week in weeks)
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (week.count > 0)
-                                Text('${week.count}',
-                                    style: text.labelSmall?.copyWith(
-                                      height: 1.3,
-                                      color: Palette.ink,
-                                      fontWeight: FontWeight.w600,
-                                      backgroundColor: Colors.white,
-                                    )),
-                              Container(
-                                width: 22,
-                                height: week.count == 0 ? 2 : week.count * unit,
-                                decoration: BoxDecoration(
-                                  color: week.count == 0 ? Palette.line : color,
-                                  borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(4)),
-                                ),
-                              ),
-                            ],
+            Text('Séances par muscle', style: text.titleSmall),
+            const SizedBox(height: Insets.sm),
+            for (final row in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      child: Text(row.muscle.shortName, style: text.bodyMedium),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: row.count / top,
+                          child: Container(
+                            height: 12,
+                            decoration: const BoxDecoration(
+                              color: Palette.volume,
+                              borderRadius: BorderRadius.horizontal(
+                                  right: Radius.circular(4)),
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                for (final (i, week) in weeks.indexed)
-                  Expanded(
-                    child: Text(
-                      i.isOdd ? Formatters.dayMonthShort(week.monday) : '',
-                      textAlign: TextAlign.center,
-                      softWrap: false,
-                      overflow: TextOverflow.visible,
-                      style: text.labelSmall?.copyWith(fontSize: 12),
+                      ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text('Séances par semaine, à partir du lundi. Le trait marque l\'objectif.',
-                style: text.labelSmall),
+                    SizedBox(
+                      width: 34,
+                      child: Text('${row.count}',
+                          textAlign: TextAlign.right, style: text.labelMedium),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

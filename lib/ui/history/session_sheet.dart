@@ -13,18 +13,19 @@ import '../../state/app_state.dart';
 
 /// Ouvre la feuille. Avec [session], elle corrige cette séance ; sinon elle
 /// en crée une, [muscles] étant cochés d'avance.
-Future<void> showSessionSheet(
+/// Renvoie vrai si la séance a été enregistrée.
+Future<bool> showSessionSheet(
   BuildContext context, {
   WorkoutSession? session,
   Iterable<MuscleGroup> muscles = const [],
 }) =>
-    showModalBottomSheet<void>(
+    showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _SessionSheet(session: session, muscles: muscles.toSet()),
-    );
+    ).then((saved) => saved ?? false);
 
 /// Message bref avec retour en arrière, à la place d'une confirmation.
 void showUndo(ScaffoldMessengerState messenger, String text, VoidCallback undo) {
@@ -231,7 +232,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
       showUndo(ScaffoldMessenger.of(context), 'Séance corrigée',
           () => store.put(previous));
     }
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   }
 
   void _delete() {

@@ -43,17 +43,17 @@ flutter:
     - assets/icon/
     - assets/body/
   fonts:
-    - family: Bricolage
+    - family: Onest
       fonts:
-        - asset: assets/fonts/Bricolage-400.ttf
+        - asset: assets/fonts/Onest-400.ttf
           weight: 400
-        - asset: assets/fonts/Bricolage-500.ttf
+        - asset: assets/fonts/Onest-500.ttf
           weight: 500
-        - asset: assets/fonts/Bricolage-600.ttf
+        - asset: assets/fonts/Onest-600.ttf
           weight: 600
-        - asset: assets/fonts/Bricolage-700.ttf
+        - asset: assets/fonts/Onest-700.ttf
           weight: 700
-        - asset: assets/fonts/Bricolage-800.ttf
+        - asset: assets/fonts/Onest-800.ttf
           weight: 800
 
 # Icône de lancement générée pour toutes les densités Android et iOS.

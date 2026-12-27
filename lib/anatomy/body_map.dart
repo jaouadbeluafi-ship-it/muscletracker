@@ -9,12 +9,12 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
 import '../domain/muscle_group.dart';
-import '../domain/recovery.dart';
 import 'body_anatomy.dart';
 
 /// Planches anatomiques détourées, décodées avant le premier affichage pour
@@ -71,23 +71,69 @@ class _BodyGeometry {
   }
 }
 
-class BodyMap extends StatelessWidget {
+class BodyMap extends StatefulWidget {
   const BodyMap({
     super.key,
-    required this.statuses,
+    required this.colors,
     required this.side,
     this.figure = BodyFigure.male,
-    this.highlighted = const {},
     this.selected = const {},
+    this.animated = true,
     this.onTapMuscle,
   });
 
-  final Map<MuscleGroup, MuscleStatus> statuses;
+  final Map<MuscleGroup, Color> colors;
   final BodySide side;
   final BodyFigure figure;
-  final Set<MuscleGroup> highlighted;
+
+  /// Muscles cernés d'un trait.
   final Set<MuscleGroup> selected;
+
+  /// Fond les changements de couleur. À couper quand ils suivent un geste
+  /// continu, sinon le corps traîne derrière le doigt.
+  final bool animated;
   final ValueChanged<MuscleGroup>? onTapMuscle;
+
+  @override
+  State<BodyMap> createState() => _BodyMapState();
+}
+
+class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+    value: 1,
+  );
+  late Map<MuscleGroup, Color> _from = widget.colors;
+
+  Map<MuscleGroup, Color> get _shown => {
+        for (final entry in widget.colors.entries)
+          entry.key: Color.lerp(_from[entry.key], entry.value,
+              Curves.easeOut.transform(_fade.value))!,
+      };
+
+  @override
+  void didUpdateWidget(BodyMap old) {
+    super.didUpdateWidget(old);
+    if (mapEquals(old.colors, widget.colors)) return;
+    if (!widget.animated || MediaQuery.disableAnimationsOf(context)) {
+      _from = widget.colors;
+      _fade.value = 1;
+      return;
+    }
+    final progress = Curves.easeOut.transform(_fade.value);
+    _from = {
+      for (final entry in old.colors.entries)
+        entry.key: Color.lerp(_from[entry.key], entry.value, progress)!,
+    };
+    _fade.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,15 +146,19 @@ class BodyMap extends StatelessWidget {
 
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => _handleTap(details.localPosition, geometry),
-            child: CustomPaint(
-              size: size,
-              painter: _BodyPainter(
-                statuses: statuses,
-                side: side,
-                figure: figure,
-                highlighted: highlighted,
-                selected: selected,
+            onTapUp: widget.onTapMuscle == null
+                ? null
+                : (details) => _handleTap(details.localPosition, geometry),
+            child: AnimatedBuilder(
+              animation: _fade,
+              builder: (_, __) => CustomPaint(
+                size: size,
+                painter: _BodyPainter(
+                  colors: _shown,
+                  side: widget.side,
+                  figure: widget.figure,
+                  selected: widget.selected,
+                ),
               ),
             ),
           );
@@ -121,7 +171,8 @@ class BodyMap extends StatelessWidget {
   /// si le point exact ne touche rien, la recherche s'élargit en couronne.
   /// Plus besoin de viser précisément un chef du quadriceps.
   void _handleTap(Offset position, _BodyGeometry geometry) {
-    final callback = onTapMuscle;
+    final callback = widget.onTapMuscle;
+    final side = widget.side, figure = widget.figure;
     if (callback == null) return;
 
     // Les muscles visibles au-dessus sont testés en premier.
@@ -158,17 +209,15 @@ class BodyMap extends StatelessWidget {
 
 class _BodyPainter extends CustomPainter {
   _BodyPainter({
-    required this.statuses,
+    required this.colors,
     required this.side,
     required this.figure,
-    required this.highlighted,
     required this.selected,
   });
 
-  final Map<MuscleGroup, MuscleStatus> statuses;
+  final Map<MuscleGroup, Color> colors;
   final BodySide side;
   final BodyFigure figure;
-  final Set<MuscleGroup> highlighted;
   final Set<MuscleGroup> selected;
 
   @override
@@ -189,18 +238,12 @@ class _BodyPainter extends CustomPainter {
     // bloc : deux muscles voisins se fondent au lieu de s'assombrir.
     canvas.saveLayer(target, Paint()..blendMode = BlendMode.multiply);
     for (final muscle in BodyAnatomy.drawOrder(side)) {
-      final status = statuses[muscle];
-      final color = status == null
-          ? RecoveryState.ready.color
-          : RecoveryPalette.forStatus(status);
-      final strong = selected.contains(muscle) || highlighted.contains(muscle);
       final path = geometry.build(BodyAnatomy.polygons(muscle, side, figure: figure));
-
       canvas.drawPath(
         path,
         Paint()
-          ..color = color.withOpacity(strong ? 0.96 : 0.84)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.0 * geometry.scale),
+          ..color = (colors[muscle] ?? Colors.white).withOpacity(0.86)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.6 * geometry.scale),
       );
     }
     canvas.restore();
@@ -210,73 +253,23 @@ class _BodyPainter extends CustomPainter {
     canvas.drawImageRect(
         image, source, target, picture..blendMode = BlendMode.dstIn);
     canvas.restore();
+
+    for (final muscle in selected) {
+      canvas.drawPath(
+        geometry.build(BodyAnatomy.polygons(muscle, side, figure: figure)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeJoin = StrokeJoin.round
+          ..color = Palette.ink,
+      );
+    }
   }
 
   @override
   bool shouldRepaint(_BodyPainter old) =>
       old.side != side ||
       old.figure != figure ||
-      old.highlighted != highlighted ||
-      old.selected != selected ||
-      !identical(old.statuses, statuses);
-}
-
-/// Barre de dégradé continue, plus fidèle au rendu du corps que trois pastilles.
-class RecoveryLegend extends StatelessWidget {
-  const RecoveryLegend({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final labels = Theme.of(context).textTheme.labelSmall;
-
-    // Le vert (récupération complète) tombe à 70 % de la barre, pas au milieu :
-    // les 30 % restants décrivent le désentraînement. L'étiquette est donc
-    // positionnée à sa hauteur réelle, avec un repère sur le dégradé.
-    const greenAt = 0.70;
-
-    return Column(
-      children: [
-        SizedBox(
-          height: 15,
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              Container(
-                height: 9,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(9),
-                  gradient: LinearGradient(
-                    colors: RecoveryPalette.legendColors,
-                    stops: RecoveryPalette.legendStops,
-                  ),
-                ),
-              ),
-              Align(
-                alignment: const Alignment(greenAt * 2 - 1, 0),
-                child: Container(width: 2, height: 15, color: Palette.ink),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 19,
-          child: Stack(
-            children: [
-              Align(alignment: Alignment.centerLeft, child: Text('Repos', style: labels)),
-              Align(
-                alignment: const Alignment(greenAt * 2 - 1, 0),
-                child: Text('Récupéré',
-                    style: labels?.copyWith(
-                      color: Palette.readable(RecoveryState.ready.color),
-                      fontWeight: FontWeight.w700,
-                    )),
-              ),
-              Align(alignment: Alignment.centerRight, child: Text('Délaissé', style: labels)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+      !setEquals(old.selected, selected) ||
+      !mapEquals(old.colors, colors);
 }

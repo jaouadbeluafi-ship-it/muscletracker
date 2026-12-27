@@ -48,7 +48,7 @@ class HistoryPage extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, Insets.lg, 18, 40),
+        padding: pagePadding(context),
         children: [
           Text('Historique', style: text.headlineLarge),
           const SizedBox(height: 4),
@@ -118,7 +118,7 @@ class _CardioTile extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(Insets.lg, 6, 4, 6),
         child: Row(
           children: [
-            const Icon(Icons.favorite_rounded, size: 18, color: Palette.cardio),
+            const Icon(Icons.favorite_rounded, size: 18, color: Palette.ink),
             const SizedBox(width: Insets.sm),
             Expanded(
               child: Column(

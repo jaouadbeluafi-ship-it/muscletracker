@@ -318,13 +318,25 @@ final nowProvider = Provider<DateTime>((ref) {
   return DateTime.now();
 });
 
-final statusesProvider = Provider<Map<MuscleGroup, MuscleStatus>>((ref) {
+Map<MuscleGroup, MuscleStatus> _statusesAt(Ref ref, DateTime moment) {
   final settings = ref.watch(settingsProvider);
-  final engine = RecoveryEngine(
+  return RecoveryEngine(
     thresholds: settings.thresholds,
     usesPerMuscleFactors: settings.usesPerMuscleFactors,
-  );
-  return engine.statuses(ref.watch(sessionsProvider), now: ref.watch(nowProvider));
+  ).statuses(ref.watch(sessionsProvider), now: moment);
+}
+
+final statusesProvider = Provider<Map<MuscleGroup, MuscleStatus>>(
+    (ref) => _statusesAt(ref, ref.watch(nowProvider)));
+
+/// Heures d'avance choisies sur le curseur de l'accueil ; 0 : maintenant.
+final previewHoursProvider = StateProvider<int>((_) => 0);
+
+/// État du corps à l'heure du curseur. Sans effet sur les données.
+final previewStatusesProvider = Provider<Map<MuscleGroup, MuscleStatus>>((ref) {
+  final hours = ref.watch(previewHoursProvider);
+  if (hours == 0) return ref.watch(statusesProvider);
+  return _statusesAt(ref, ref.watch(nowProvider).add(Duration(hours: hours)));
 });
 
 /// Vide quand les suggestions sont désactivées dans les réglages.
