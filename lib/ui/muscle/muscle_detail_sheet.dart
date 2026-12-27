@@ -39,24 +39,23 @@ class MuscleDetailSheet extends StatelessWidget {
             const SizedBox(height: Insets.lg),
 
             SizedBox(
-              width: 132,
-              height: 132,
+              width: 156,
+              height: 156,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   SizedBox.expand(
                     child: CircularProgressIndicator(
                       value: status.progress,
-                      strokeWidth: 10,
+                      strokeWidth: 14,
                       strokeCap: StrokeCap.round,
                       valueColor: AlwaysStoppedAnimation(color),
-                      backgroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
+                      backgroundColor: Palette.line,
                     ),
                   ),
                   Text('${status.availabilityPercent} %',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: color,
-                            fontWeight: FontWeight.bold,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            color: Palette.readable(color),
                           )),
                 ],
               ),
@@ -67,7 +66,7 @@ class MuscleDetailSheet extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
-                    ?.copyWith(color: color)),
+                    ?.copyWith(color: Palette.readable(color))),
             const SizedBox(height: 4),
             Text(status.state.advice,
                 textAlign: TextAlign.center,
@@ -95,10 +94,9 @@ class MuscleDetailSheet extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ),
-            FilledButton.icon(
+            FilledButton(
               onPressed: onStart,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Commencer la séance'),
+              child: const Text('Commencer la séance'),
             ),
           ],
         ),

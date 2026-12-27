@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   build:
@@ -64,6 +65,27 @@ jobs:
           git commit -m "Version web du $(date +%d/%m/%Y) [skip ci]" || exit 0
           git pull --rebase origin main
           git push origin HEAD:main
+
+      # Un depot fait par le robot peut ne pas declencher la publication :
+      # on la demande explicitement.
+      - name: Publier le site
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
+
+      # Hors de main, rien n'est publie : la compilation va sur une branche
+      # d'apercu, pour controle avant mise en ligne.
+      - name: Deposer un apercu
+        if: github.ref != 'refs/heads/main'
+        run: |
+          cd build/web
+          git init -q -b apercu-web
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add -A
+          git commit -q -m "Apercu [skip ci]"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apercu-web
 
       - uses: actions/upload-artifact@v4
         with:

@@ -43,83 +43,86 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     return AppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          title: const Text('Aujourd\'hui'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Réglages',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
-              ),
-            ),
-          ],
-        ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(Insets.md, 0, Insets.md, Insets.xl),
-          children: [
-            _bodyCard(statuses, settings, now, ready),
-            const SizedBox(height: Insets.lg),
-            _messageCard(message),
-            if (best != null) ...[
+        body: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, Insets.sm, 18, 40),
+            children: [
+              _header(now),
+              const SizedBox(height: Insets.md),
+              _body(statuses, settings, ready),
+              const SizedBox(height: Insets.md),
+              const RecoveryLegend(),
+              const SizedBox(height: Insets.xs),
+              Text('Touchez un muscle pour voir sa fiche',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall),
               const SizedBox(height: Insets.lg),
-              _recommendationCard(best, statuses),
+              if (best != null) ...[
+                _recommendationCard(best, statuses),
+                const SizedBox(height: Insets.md),
+              ],
+              _messageCard(message, prominent: best == null),
+              if (settings.tracksCardio) ...[
+                const SizedBox(height: Insets.md),
+                _cardioCard(settings),
+              ],
+              const SizedBox(height: Insets.md),
+              const NutritionCard(),
+              const SizedBox(height: Insets.md),
+              const SupplementCard(),
             ],
-            const SizedBox(height: Insets.lg),
-            const NutritionCard(),
-            const SizedBox(height: Insets.lg),
-            const SupplementCard(),
-          ],
+          ),
         ),
       ),
     );
   }
 
+  Widget _header(DateTime now) => Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(Formatters.longDate(now),
+                    style: Theme.of(context).textTheme.bodySmall),
+                Text('Aujourd’hui',
+                    style: Theme.of(context).textTheme.headlineLarge),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Réglages',
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white70,
+              foregroundColor: Palette.ink,
+              fixedSize: const Size(48, 48),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+            ),
+          ),
+        ],
+      );
+
   // -- Corps ----------------------------------------------------------------
 
-  Widget _bodyCard(
+  Widget _body(
     Map<MuscleGroup, MuscleStatus> statuses,
     Settings settings,
-    DateTime now,
     int ready,
   ) {
     final best = ref.watch(recommendationsProvider);
     final highlighted = best.isEmpty ? <MuscleGroup>{} : best.first.muscles.toSet();
+    final text = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Insets.lg),
-        child: Column(
+    return LayoutBuilder(
+      builder: (context, constraints) => SizedBox(
+        height: (constraints.maxWidth * 1.5).clamp(380.0, 560.0),
+        child: Stack(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(Formatters.longDate(now),
-                    style: Theme.of(context).textTheme.bodySmall),
-                Text('$ready muscles prêts',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: RecoveryState.ready.color,
-                          fontWeight: FontWeight.w600,
-                        )),
-              ],
-            ),
-            const SizedBox(height: Insets.md),
-            SegmentedButton<BodySide>(
-              segments: const [
-                ButtonSegment(value: BodySide.front, label: Text('Face')),
-                ButtonSegment(value: BodySide.back, label: Text('Dos')),
-              ],
-              selected: {_side},
-              showSelectedIcon: false,
-              onSelectionChanged: (value) {
-                HapticFeedback.selectionClick();
-                setState(() => _side = value.first);
-              },
-            ),
-            const SizedBox(height: Insets.md),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
+            Center(
               child: BodyMap(
                 statuses: statuses,
                 side: _side,
@@ -128,32 +131,82 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 onTapMuscle: _openMuscle,
               ),
             ),
-            const SizedBox(height: Insets.md),
-            const RecoveryLegend(),
-            if (settings.tracksCardio) ...[
-              const Divider(height: Insets.xl),
-              _cardioRow(settings),
-            ],
-            const SizedBox(height: Insets.sm),
-            Text('Touchez un muscle pour voir sa fiche',
-                style: Theme.of(context).textTheme.labelSmall),
+            Positioned(
+              left: 2,
+              top: 14,
+              child: IgnorePointer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$ready', style: text.displayLarge),
+                    Text(ready > 1 ? 'muscles\nprêts' : 'muscle\nprêt',
+                        style: text.labelMedium?.copyWith(height: 1.15)),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(right: 0, top: 14, child: _sideSwitch()),
           ],
         ),
       ),
     );
   }
 
+  Widget _sideSwitch() {
+    Widget option(BodySide side, String label) {
+      final active = _side == side;
+      return Semantics(
+        button: true,
+        selected: active,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _side = side);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            width: 54,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? Palette.ink : Palette.ink.withOpacity(0),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: active ? Colors.white : Palette.ink,
+                    )),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white70,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        children: [option(BodySide.front, 'Face'), option(BodySide.back, 'Dos')],
+      ),
+    );
+  }
+
   /// Cases à cocher sous le corps : un appui sur une case vide enregistre une
   /// séance cardio, un appui sur une case pleine l'annule.
-  Widget _cardioRow(Settings settings) {
+  Widget _cardioCard(Settings settings) {
     final now = ref.watch(nowProvider);
     final done = ref.read(cardioProvider.notifier).thisWeek(now);
     ref.watch(cardioProvider);
 
-    return Row(
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Insets.lg, Insets.md, Insets.sm, Insets.md),
+        child: Row(
       children: [
-        const Icon(Icons.favorite, size: 16, color: Color(0xFFF06292)),
-        const SizedBox(width: Insets.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,77 +231,98 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             },
             icon: Icon(
               i < done.length ? Icons.check_circle : Icons.circle_outlined,
-              color: i < done.length ? const Color(0xFFF06292) : Colors.grey,
+              size: 30,
+              color: i < done.length ? Palette.accent : Palette.outline,
             ),
           ),
       ],
+        ),
+      ),
     );
   }
 
   // -- Cartes ---------------------------------------------------------------
 
-  Widget _messageCard(String message) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Insets.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.monitor_heart, color: RecoveryState.ready.color),
-              const SizedBox(width: Insets.md),
-              Expanded(
-                child: Text(message,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        )),
-              ),
-            ],
-          ),
+  /// Sans séance suggérée, le bilan du jour prend la place vedette.
+  Widget _messageCard(String message, {required bool prominent}) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      color: prominent ? Palette.accent : Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.all(Insets.lg),
+        child: Text(
+          message,
+          style: prominent
+              ? text.titleSmall?.copyWith(color: Colors.white, height: 1.3)
+              : text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
         ),
-      );
+      ),
+    );
+  }
 
-  Widget _recommendationCard(dynamic best, Map<MuscleGroup, MuscleStatus> statuses) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Insets.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Séance recommandée',
-                  style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 2),
-              Text(best.rationale as String,
-                  style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: Insets.md),
-              Text(best.title as String,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      )),
-              const SizedBox(height: Insets.md),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final MuscleGroup muscle in best.muscles as List<MuscleGroup>)
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: CircleAvatar(
-                        backgroundColor:
-                            statuses[muscle]?.color ?? RecoveryState.ready.color,
-                        radius: 5,
-                      ),
-                      label: Text(muscle.shortName),
+  Widget _recommendationCard(dynamic best, Map<MuscleGroup, MuscleStatus> statuses) {
+    final text = Theme.of(context).textTheme;
+    final onAccent = text.labelMedium?.copyWith(color: Colors.white);
+
+    return Card(
+      color: Palette.accent,
+      child: Padding(
+        padding: const EdgeInsets.all(Insets.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Séance recommandée', style: onAccent),
+            const SizedBox(height: 2),
+            Text(best.title as String,
+                style: text.headlineSmall?.copyWith(color: Colors.white)),
+            const SizedBox(height: Insets.xs),
+            Text(best.rationale as String, style: onAccent),
+            const SizedBox(height: Insets.md),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final MuscleGroup muscle in best.muscles as List<MuscleGroup>)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(9, 6, 13, 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(99),
                     ),
-                ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 11,
+                          height: 11,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: statuses[muscle]?.color ??
+                                RecoveryState.ready.color,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(muscle.shortName,
+                            style: text.labelMedium?.copyWith(fontSize: 14)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Insets.lg),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Palette.ink,
+                foregroundColor: Colors.white,
               ),
-              const SizedBox(height: Insets.md),
-              FilledButton.icon(
-                onPressed: () => _validateSession(best.muscles as List<MuscleGroup>),
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Valider cette séance'),
-              ),
-            ],
-          ),
+              onPressed: () => _validateSession(best.muscles as List<MuscleGroup>),
+              child: const Text('Valider cette séance'),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 
   // -- Actions --------------------------------------------------------------
 

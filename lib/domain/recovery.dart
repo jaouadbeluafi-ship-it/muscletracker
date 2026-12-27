@@ -63,20 +63,20 @@ class _Stop {
 /// de grandeur, le pourcentage exact reste affiché dans la fiche du muscle.
 abstract final class RecoveryPalette {
   static const List<_Stop> _recovery = [
-    _Stop(0.00, 199, 31, 43), // rouge profond
-    _Stop(0.18, 227, 59, 66), // rouge
-    _Stop(0.38, 240, 115, 46), // orange
-    _Stop(0.58, 245, 166, 36), // ambre
-    _Stop(0.76, 199, 199, 61), // jaune-vert
-    _Stop(0.90, 107, 201, 94), // vert clair
-    _Stop(1.00, 61, 209, 135), // vert
+    _Stop(0.00, 240, 38, 88), // rouge framboise
+    _Stop(0.18, 255, 66, 98), // rouge
+    _Stop(0.38, 255, 128, 60), // orange
+    _Stop(0.58, 255, 178, 56), // ambre
+    _Stop(0.76, 236, 212, 72), // jaune
+    _Stop(0.90, 110, 208, 110), // vert clair
+    _Stop(1.00, 25, 201, 139), // vert
   ];
 
   static const List<_Stop> _neglect = [
-    _Stop(0.00, 61, 209, 135), // vert
-    _Stop(0.35, 46, 196, 168), // turquoise
-    _Stop(0.70, 46, 158, 212), // bleu clair
-    _Stop(1.00, 59, 115, 232), // bleu franc
+    _Stop(0.00, 25, 201, 139), // vert
+    _Stop(0.35, 24, 192, 178), // turquoise
+    _Stop(0.70, 42, 160, 235), // bleu clair
+    _Stop(1.00, 61, 123, 255), // bleu franc
   ];
 
   static Color _interpolate(List<_Stop> stops, double value) {

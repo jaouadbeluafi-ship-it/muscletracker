@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'anatomy/body_map.dart';
 import 'core/theme.dart';
 import 'data/persistence.dart';
 import 'state/app_state.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   // donc directement sur l'état réel : pas d'indicateur de chargement, pas
   // de corps gris qui se colorerait une demi-seconde plus tard.
   final persistence = await Persistence.load();
+  await BodyArt.load();
 
   runApp(
     ProviderScope(
@@ -64,9 +66,7 @@ class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
     return MaterialApp(
       title: 'MuscleTracker',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: ThemeMode.dark,
+      theme: buildTheme(),
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],
       localizationsDelegates: const [

@@ -7,12 +7,36 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../core/theme.dart';
 import '../domain/muscle_group.dart';
 import '../domain/recovery.dart';
 import 'body_anatomy.dart';
+
+/// Planches anatomiques détourées, décodées avant le premier affichage pour
+/// que le corps apparaisse d'emblée coloré.
+abstract final class BodyArt {
+  static final Map<String, ui.Image> _images = {};
+
+  static Future<void> load() => Future.wait([
+        for (final figure in BodyFigure.values)
+          for (final side in BodySide.values)
+            _decode(BodyAnatomy.imageAsset(figure, side)),
+      ]);
+
+  static Future<void> _decode(String asset) async {
+    final data = await rootBundle.load(asset);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    _images[asset] = (await codec.getNextFrame()).image;
+  }
+
+  static ui.Image? of(BodyFigure figure, BodySide side) =>
+      _images[BodyAnatomy.imageAsset(figure, side)];
+}
 
 /// Transforme l'espace de conception (230 × 400) vers la taille disponible,
 /// en conservant les proportions et en centrant le résultat.
@@ -31,6 +55,8 @@ class _BodyGeometry {
         (_available.width - BodyDesign.size.width * scale) / 2,
         (_available.height - BodyDesign.size.height * scale) / 2,
       );
+
+  Rect get bounds => _origin & BodyDesign.size * scale;
 
   Path build(List<List<Offset>> polygons) {
     final path = Path();
@@ -75,34 +101,14 @@ class BodyMap extends StatelessWidget {
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (details) => _handleTap(details.localPosition, geometry),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF0A0B10),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                // Planche anatomique en arrière-plan.
-                Positioned.fill(
-                  child: Image.asset(
-                    BodyAnatomy.imageAsset(figure, side),
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                  ),
-                ),
-                CustomPaint(
-                  size: size,
-                  painter: _BodyPainter(
+            child: CustomPaint(
+              size: size,
+              painter: _BodyPainter(
                 statuses: statuses,
                 side: side,
                 figure: figure,
                 highlighted: highlighted,
                 selected: selected,
-                ),
-                  ),
-                ],
               ),
             ),
           );
@@ -168,35 +174,42 @@ class _BodyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final geometry = _BodyGeometry(size);
+    final image = BodyArt.of(figure, side);
+    if (image == null) return;
 
-    // Zones musculaires.
+    final target = geometry.bounds;
+    final source = Offset.zero &
+        Size(image.width.toDouble(), image.height.toDouble());
+    final picture = Paint()..filterQuality = FilterQuality.high;
+
+    canvas.saveLayer(target, Paint());
+    canvas.drawImageRect(image, source, target, picture);
+
+    // Les zones sont réunies dans un calque unique, puis multipliées d'un
+    // bloc : deux muscles voisins se fondent au lieu de s'assombrir.
+    canvas.saveLayer(target, Paint()..blendMode = BlendMode.multiply);
     for (final muscle in BodyAnatomy.drawOrder(side)) {
       final status = statuses[muscle];
       final color = status == null
           ? RecoveryState.ready.color
           : RecoveryPalette.forStatus(status);
-      final isSelected = selected.contains(muscle);
-      final isHighlighted = highlighted.contains(muscle);
-
+      final strong = selected.contains(muscle) || highlighted.contains(muscle);
       final path = geometry.build(BodyAnatomy.polygons(muscle, side, figure: figure));
 
-      // Fusion multiplicative : la teinte se pose sur la planche sans
-      // masquer le relief musculaire du dessin.
       canvas.drawPath(
         path,
         Paint()
-          ..color = color.withOpacity(isSelected ? 0.80 : 0.62)
-          ..blendMode = BlendMode.multiply,
-      );
-
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = (isSelected ? 1.8 : 0.9) * geometry.scale
-          ..color = color.withOpacity(isSelected || isHighlighted ? 1 : 0.6),
+          ..color = color.withOpacity(strong ? 0.96 : 0.84)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.0 * geometry.scale),
       );
     }
+    canvas.restore();
+
+    // Le détourage de la planche sert de masque : aucune teinte ne déborde
+    // sur le fond de l'écran.
+    canvas.drawImageRect(
+        image, source, target, picture..blendMode = BlendMode.dstIn);
+    canvas.restore();
   }
 
   @override
@@ -224,14 +237,14 @@ class RecoveryLegend extends StatelessWidget {
     return Column(
       children: [
         SizedBox(
-          height: 13,
+          height: 15,
           child: Stack(
             alignment: Alignment.centerLeft,
             children: [
               Container(
-                height: 7,
+                height: 9,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(9),
                   gradient: LinearGradient(
                     colors: RecoveryPalette.legendColors,
                     stops: RecoveryPalette.legendStops,
@@ -240,14 +253,14 @@ class RecoveryLegend extends StatelessWidget {
               ),
               Align(
                 alignment: const Alignment(greenAt * 2 - 1, 0),
-                child: Container(width: 1.5, height: 13, color: Colors.white70),
+                child: Container(width: 2, height: 15, color: Palette.ink),
               ),
             ],
           ),
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: 14,
+          height: 19,
           child: Stack(
             children: [
               Align(alignment: Alignment.centerLeft, child: Text('Repos', style: labels)),
@@ -255,8 +268,8 @@ class RecoveryLegend extends StatelessWidget {
                 alignment: const Alignment(greenAt * 2 - 1, 0),
                 child: Text('Récupéré',
                     style: labels?.copyWith(
-                      color: RecoveryState.ready.color,
-                      fontWeight: FontWeight.w600,
+                      color: Palette.readable(RecoveryState.ready.color),
+                      fontWeight: FontWeight.w700,
                     )),
               ),
               Align(alignment: Alignment.centerRight, child: Text('Délaissé', style: labels)),

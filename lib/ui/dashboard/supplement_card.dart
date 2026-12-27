@@ -14,9 +14,9 @@ import '../../domain/supplement.dart';
 import '../../state/app_state.dart';
 
 Color evidenceColor(EvidenceLevel level) => switch (level) {
-      EvidenceLevel.strong => const Color(0xFF3DD188),
-      EvidenceLevel.moderate => const Color(0xFFFAA333),
-      EvidenceLevel.weak => const Color(0xFF8A8F9C),
+      EvidenceLevel.strong => const Color(0xFF0A7A54),
+      EvidenceLevel.moderate => const Color(0xFF9A5B00),
+      EvidenceLevel.weak => Palette.muted,
     };
 
 class SupplementCard extends ConsumerWidget {
@@ -73,7 +73,7 @@ class SupplementCard extends ConsumerWidget {
                 Text('$done / ${store.goals.length}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: allDone ? const Color(0xFF3DD188) : null,
+                          color: allDone ? const Color(0xFF0A7A54) : null,
                         )),
               ],
             ),
@@ -120,8 +120,9 @@ class SupplementCard extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
-            Icon(full ? Icons.check_box : Icons.check_box_outline_blank,
-                color: full ? const Color(0xFF3DD188) : Colors.grey),
+            Icon(full ? Icons.check_circle : Icons.circle_outlined,
+                color: full ? Palette.success : Palette.outline,
+                size: 28),
             const SizedBox(width: Insets.sm),
             Expanded(
               child: Column(
@@ -215,8 +216,9 @@ class SupplementPicker extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(mine != null ? Icons.check_box : Icons.check_box_outline_blank,
-                    color: mine != null ? Palette.accent : Colors.grey),
+                Icon(mine != null ? Icons.check_circle : Icons.circle_outlined,
+                    color: mine != null ? Palette.accent : Palette.outline,
+                    size: 26),
                 const SizedBox(width: Insets.sm),
                 Expanded(
                   child: Column(

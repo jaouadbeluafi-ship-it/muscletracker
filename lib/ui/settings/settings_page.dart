@@ -465,7 +465,7 @@ class _Readout extends StatelessWidget {
             Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
             Text(value,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: color,
+                      color: color == null ? null : Palette.readable(color!),
                       fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
                     )),
           ],
@@ -571,7 +571,7 @@ class _Slider extends StatelessWidget {
                 Text(label, style: Theme.of(context).textTheme.bodyMedium),
                 Text(readout,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: color,
+                          color: color == null ? null : Palette.readable(color!),
                           fontWeight: FontWeight.w600,
                         )),
               ],

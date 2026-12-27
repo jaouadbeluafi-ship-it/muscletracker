@@ -61,8 +61,10 @@ class _NutritionCardState extends ConsumerState<NutritionCard> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Apports journaliers',
-                    style: Theme.of(context).textTheme.titleSmall),
+                Expanded(
+                  child: Text('Apports journaliers',
+                      style: Theme.of(context).textTheme.titleSmall),
+                ),
                 DropdownButton<DietGoal>(
                   value: settings.dietGoal,
                   underline: const SizedBox.shrink(),
@@ -88,11 +90,11 @@ class _NutritionCardState extends ConsumerState<NutritionCard> {
             const SizedBox(height: Insets.md),
 
             _bar(context, 'Protéines', plan.proteinGrams, plan.proteinCalories,
-                const Color(0xFFF06292), plan.targetCalories),
+                Palette.protein, plan.targetCalories),
             _bar(context, 'Glucides', plan.carbGrams, plan.carbCalories,
-                Palette.accent, plan.targetCalories),
+                Palette.carbs, plan.targetCalories),
             _bar(context, 'Lipides', plan.fatGrams, plan.fatCalories,
-                const Color(0xFFFAA333), plan.targetCalories),
+                Palette.fat, plan.targetCalories),
 
             const SizedBox(height: Insets.sm),
             Text('Soit ${plan.proteinPerKg.toStringAsFixed(1)} g de protéines par kilo.',
@@ -171,11 +173,11 @@ class _NutritionCardState extends ConsumerState<NutritionCard> {
             ),
             const SizedBox(height: 5),
             ClipRRect(
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(9),
               child: LinearProgressIndicator(
                 value: total > 0 ? kcal / total : 0,
-                minHeight: 6,
-                backgroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.10),
+                minHeight: 10,
+                backgroundColor: Palette.line,
                 valueColor: AlwaysStoppedAnimation(color),
               ),
             ),
