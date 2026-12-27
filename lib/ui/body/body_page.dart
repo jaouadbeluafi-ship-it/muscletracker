@@ -392,7 +392,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
             child: Row(
               children: [
                 Expanded(
-                    child: Text(tr('Quand y allez-vous ?', 'When’s your next workout?'),
+                    child: Text(tr('Quand y allez-vous ?', 'When’s your workout?'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: text.labelLarge)),
