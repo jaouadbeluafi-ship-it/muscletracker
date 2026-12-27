@@ -128,12 +128,12 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               ),
             ),
           ),
-          TextButton(
+          TextButton.icon(
             style: TextButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: Palette.ink,
               minimumSize: const Size(48, 46),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(11, 0, 15, 0),
               shape: const StadiumBorder(),
               textStyle: text.labelMedium,
             ),
@@ -142,7 +142,10 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               setState(() => _side =
                   _side == BodySide.front ? BodySide.back : BodySide.front);
             },
-            child: Text(_side == BodySide.front ? 'Voir le dos' : 'Voir la face'),
+            icon: const Icon(Icons.threesixty_rounded, size: 21),
+            label: Text(_side == BodySide.front ? 'Dos' : 'Face',
+                semanticsLabel:
+                    _side == BodySide.front ? 'Voir le dos' : 'Voir la face'),
           ),
           const SizedBox(width: 6),
           IconButton(
@@ -349,6 +352,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
         ),
         onPressed: () {
           HapticFeedback.selectionClick();
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
           setState(() {
             _picked
               ..clear()
@@ -490,6 +494,8 @@ class _BodyPageState extends ConsumerState<BodyPage> {
 
   void _toggle(MuscleGroup muscle) {
     HapticFeedback.selectionClick();
+    // Le message précédent recouvrirait le bouton d'enregistrement.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     // On enregistre ce qui vient d'être fait : la projection n'a plus cours.
     ref.read(previewHoursProvider.notifier).state = 0;
     setState(() =>

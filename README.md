@@ -27,7 +27,7 @@ Aucun générateur de code à lancer : pas de `build_runner`, pas de fichiers `.
 | Assistant de séance | `domain/workout_recommender.dart` | Complet |
 | Anatomie homme + femme | `anatomy/body_anatomy.dart` | Complet |
 | Corps interactif | `anatomy/body_map.dart` | Complet |
-| Écran d'accueil | `ui/dashboard/dashboard_page.dart` | Fonctionnel |
+| Écran d'accueil | `ui/body/` | Fonctionnel |
 | Fiche musculaire | `ui/muscle/muscle_detail_sheet.dart` | Fonctionnel |
 | Réglages | `ui/settings/settings_page.dart` | Complet |
 | État applicatif | `state/app_state.dart` | Complet |
