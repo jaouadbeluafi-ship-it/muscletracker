@@ -113,11 +113,11 @@ class WorkoutRecommender {
     if (neglected.isNotEmpty) {
       final oldest = neglected.first;
       if (oldest.isNeverTrained) {
-        return '${oldest.muscle.displayName} n\'a encore jamais été travaillé.';
+        return '${oldest.muscle.displayName} : encore aucune séance.';
       }
       final days = ((oldest.hoursSince ?? 0) / 24).round();
-      return '${oldest.muscle.displayName} n\'a pas été sollicité depuis $days jours : '
-          'le désentraînement commence.';
+      return '${oldest.muscle.displayName} : aucune séance depuis $days jours. '
+          'Le désentraînement commence.';
     }
 
     if (fatigued.isNotEmpty) {
@@ -149,11 +149,11 @@ class WorkoutRecommender {
     }
 
     if (neglected.length >= 3) {
-      return '${neglected.length} groupes délaissés depuis longtemps. '
+      return '${neglected.length} groupes musculaires attendent une séance. '
           'Rééquilibrez votre programme.';
     }
     if (neglected.isNotEmpty) {
-      return '${neglected.first.muscle.displayName} n\'a pas été travaillé depuis longtemps.';
+      return '${neglected.first.muscle.displayName} : une séance serait la bienvenue.';
     }
     if (ready == all.length) {
       return 'Corps entièrement récupéré. Tout est possible aujourd\'hui.';

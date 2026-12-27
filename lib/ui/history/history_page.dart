@@ -48,7 +48,7 @@ class HistoryPage extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, Insets.sm, 18, 40),
+        padding: const EdgeInsets.fromLTRB(18, Insets.lg, 18, 40),
         children: [
           Text('Historique', style: text.headlineLarge),
           const SizedBox(height: 4),

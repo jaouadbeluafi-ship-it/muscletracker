@@ -34,7 +34,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, Insets.sm, 18, 40),
+        padding: const EdgeInsets.fromLTRB(18, Insets.lg, 18, 40),
         children: [
           Text('Statistiques', style: text.headlineLarge),
           const SizedBox(height: Insets.md),

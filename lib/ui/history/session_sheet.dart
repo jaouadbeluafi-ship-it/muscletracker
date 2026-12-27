@@ -44,7 +44,7 @@ void recordSession(BuildContext context, WidgetRef ref, WorkoutSession session) 
   HapticFeedback.mediumImpact();
   final store = ref.read(sessionsProvider.notifier)..put(session);
   ref.invalidate(nowProvider);
-  showUndo(ScaffoldMessenger.of(context), '${session.title} enregistrée',
+  showUndo(ScaffoldMessenger.of(context), 'Séance enregistrée : ${session.title}',
       () => store.cancel(session.id));
 }
 
