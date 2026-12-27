@@ -47,7 +47,7 @@ class MuscleDetailSheet extends StatelessWidget {
                       backgroundColor: Palette.line,
                     ),
                   ),
-                  Text('${status.availabilityPercent} %',
+                  Text(tr('${status.availabilityPercent} %', '${status.availabilityPercent}%'),
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             color: Palette.readable(color),
                           )),
