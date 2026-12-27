@@ -69,9 +69,14 @@ class _NutritionCardState extends ConsumerState<NutritionCard> {
                   value: settings.dietGoal,
                   underline: const SizedBox.shrink(),
                   isDense: true,
+                  alignment: Alignment.centerRight,
+                  style: Theme.of(context).textTheme.labelMedium,
                   items: [
                     for (final goal in DietGoal.values)
-                      DropdownMenuItem(value: goal, child: Text(goal.title)),
+                      DropdownMenuItem(
+                          value: goal,
+                          alignment: Alignment.centerRight,
+                          child: Text(goal.title)),
                   ],
                   onChanged: (goal) {
                     if (goal == null) return;
@@ -102,6 +107,7 @@ class _NutritionCardState extends ConsumerState<NutritionCard> {
             const SizedBox(height: Insets.md),
 
             SegmentedButton<_Macro>(
+              expandedInsets: EdgeInsets.zero,
               segments: const [
                 ButtonSegment(value: _Macro.protein, label: Text('Protéines')),
                 ButtonSegment(value: _Macro.carbs, label: Text('Glucides')),

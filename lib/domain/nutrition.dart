@@ -208,7 +208,7 @@ abstract final class NutritionCalculator {
 
   static List<FoodEquivalent> proteinExamples(int grams) => [
         FoodEquivalent(food: 'blanc de poulet', grams: (grams / 0.31).round(), note: 'cuit'),
-        FoodEquivalent(food: 'œufs entiers', grams: (grams / 0.126).round(), note: '≈ ${(grams / 0.126 / 55).round()} œufs'),
+        FoodEquivalent(food: 'œufs entiers', grams: (grams / 0.126).round(), note: 'env. ${(grams / 0.126 / 55).round()} œufs'),
         FoodEquivalent(food: 'thon au naturel', grams: (grams / 0.26).round(), note: 'égoutté'),
         FoodEquivalent(food: 'lentilles', grams: (grams / 0.09).round(), note: 'cuites'),
         FoodEquivalent(food: 'fromage blanc 0 %', grams: (grams / 0.08).round()),
@@ -223,9 +223,9 @@ abstract final class NutritionCalculator {
       ];
 
   static List<FoodEquivalent> fatExamples(int grams) => [
-        FoodEquivalent(food: 'huile d\'olive', grams: (grams / 1.0).round(), note: '≈ ${(grams / 10).round()} cuillères à soupe'),
+        FoodEquivalent(food: 'huile d\'olive', grams: (grams / 1.0).round(), note: 'env. ${(grams / 10).round()} cuillères à soupe'),
         FoodEquivalent(food: 'amandes', grams: (grams / 0.50).round()),
-        FoodEquivalent(food: 'avocat', grams: (grams / 0.15).round(), note: '≈ ${(grams / 0.15 / 200).toStringAsFixed(1)} avocat'),
+        FoodEquivalent(food: 'avocat', grams: (grams / 0.15).round(), note: 'env. ${(grams / 0.15 / 200).toStringAsFixed(1)} avocat'),
         FoodEquivalent(food: 'beurre de cacahuète', grams: (grams / 0.50).round()),
         FoodEquivalent(food: 'saumon', grams: (grams / 0.13).round(), note: 'cuit'),
       ];

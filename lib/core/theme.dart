@@ -166,6 +166,7 @@ ThemeData buildTheme() {
     ),
     sliderTheme: const SliderThemeData(
       trackHeight: 7,
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 14),
       inactiveTrackColor: Palette.line,
     ),
     inputDecorationTheme: InputDecorationTheme(

@@ -519,10 +519,12 @@ class _Dropdown<T> extends StatelessWidget {
                 isExpanded: true,
                 underline: const SizedBox.shrink(),
                 alignment: Alignment.centerRight,
+                style: Theme.of(context).textTheme.labelMedium,
                 items: [
                   for (final e in items.entries)
                     DropdownMenuItem(
                       value: e.key,
+                      alignment: Alignment.centerRight,
                       child: Text(e.value,
                           textAlign: TextAlign.right,
                           overflow: TextOverflow.ellipsis),
