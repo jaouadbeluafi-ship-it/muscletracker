@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../data/backup.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/recovery.dart';
 import '../../domain/user_profile.dart';
@@ -45,6 +46,10 @@ class SettingsPage extends ConsumerWidget {
             const SizedBox(height: Insets.lg),
             _trackingSection(context, settings, apply),
             const SizedBox(height: Insets.lg),
+            if (BackupFile.available) ...[
+              _backupSection(context, ref),
+              const SizedBox(height: Insets.lg),
+            ],
             _devSection(context, ref),
           ],
         ),
@@ -275,6 +280,101 @@ class SettingsPage extends ConsumerWidget {
           _Note(settings.dietGoal.description),
         ],
       );
+
+  // -- Sauvegarde -----------------------------------------------------------
+
+  Widget _backupSection(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(sessionsProvider).length;
+    return _Card(
+      title: 'Sauvegarde',
+      subtitle: 'Vos données ne sont que sur ce téléphone. Gardez-en une copie '
+          'dans Fichiers ou iCloud Drive.',
+      children: [
+        _Readout(label: 'Séances enregistrées', value: '$count'),
+        const SizedBox(height: Insets.sm),
+        FilledButton(
+          onPressed: () => _save(context, ref),
+          child: const Text('Sauvegarder mes données'),
+        ),
+        const SizedBox(height: Insets.sm),
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: OutlinedButton(
+            onPressed: () => _restore(context, ref),
+            child: const Text('Restaurer une sauvegarde'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static void _say(BuildContext context, String message) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ));
+
+  Future<void> _save(BuildContext context, WidgetRef ref) async {
+    final result = await BackupFile.save(
+      Backup.fileName(DateTime.now()),
+      Backup.encode(ref.read(persistenceProvider).snapshot),
+    );
+    if (!context.mounted) return;
+    switch (result) {
+      case BackupResult.shared:
+        _say(context, 'Sauvegarde transmise. Vérifiez qu\'elle est bien dans Fichiers.');
+      case BackupResult.downloaded:
+        _say(context, 'Sauvegarde téléchargée.');
+      case BackupResult.failed:
+        _say(context, 'La sauvegarde n\'a pas pu être créée.');
+      case BackupResult.cancelled:
+        break;
+    }
+  }
+
+  Future<void> _restore(BuildContext context, WidgetRef ref) async {
+    final raw = await BackupFile.pick();
+    if (raw == null || !context.mounted) return;
+
+    final snapshot = Backup.decode(raw);
+    if (snapshot == null) {
+      _say(context, 'Ce fichier n\'est pas une sauvegarde MuscleTracker. '
+          'Rien n\'a été modifié.');
+      return;
+    }
+
+    // Demande confirmation seulement s'il y a quelque chose à perdre.
+    final current = ref.read(persistenceProvider).snapshot;
+    if (!current.isFirstRun) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: const Text('Remplacer vos données ?'),
+          content: Text('Sur ce téléphone : ${current.sessions.length} séance(s). '
+              'Dans la sauvegarde : ${snapshot.sessions.length} séance(s).\n\n'
+              'Les données actuelles seront effacées.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialog).pop(false),
+              child: const Text('Annuler'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: const Text('Remplacer'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
+
+    await restoreSnapshot(ref, snapshot);
+    if (!context.mounted) return;
+    _say(context, '${snapshot.sessions.length} séance(s) restaurée(s).');
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
 
   // -- Outils de test -------------------------------------------------------
 

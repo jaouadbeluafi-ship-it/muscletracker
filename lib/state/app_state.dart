@@ -307,6 +307,19 @@ final supplementsProvider = StateNotifierProvider<SupplementStore,
     ({List<SupplementGoal> goals, SupplementLog log})>(
     (ref) => SupplementStore(ref.watch(persistenceProvider)));
 
+/// Remplace toutes les données par celles d'une sauvegarde, sur le disque
+/// puis à l'écran.
+Future<void> restoreSnapshot(WidgetRef ref, AppSnapshot snapshot) async {
+  final persistence = ref.read(persistenceProvider);
+  persistence.update((_) => snapshot);
+  await persistence.flush();
+  ref
+    ..invalidate(sessionsProvider)
+    ..invalidate(cardioProvider)
+    ..invalidate(settingsProvider)
+    ..invalidate(supplementsProvider);
+}
+
 /// Décalage temporel de démonstration : permet d'observer la récupération
 /// se dérouler sans attendre. À retirer avant publication.
 final timeShiftProvider = StateProvider<int>((ref) => 0);
