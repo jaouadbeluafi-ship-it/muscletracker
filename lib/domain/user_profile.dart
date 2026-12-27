@@ -27,16 +27,18 @@
 /// ───────────────────────────────────────────────────────────────────────────
 library;
 
+import '../core/language.dart';
 import 'muscle_group.dart';
 
 enum BiologicalSex {
-  unspecified('unspecified', 'Non précisé'),
-  female('female', 'Femme'),
-  male('male', 'Homme');
+  unspecified('unspecified', 'Non précisé', 'Prefer not to say'),
+  female('female', 'Femme', 'Female'),
+  male('male', 'Homme', 'Male');
 
-  const BiologicalSex(this.id, this.title);
+  const BiologicalSex(this.id, this._french, this._english);
   final String id;
-  final String title;
+  final String _french, _english;
+  String get title => tr(_french, _english);
 
   static BiologicalSex fromId(String? id) =>
       values.firstWhere((s) => s.id == id, orElse: () => BiologicalSex.unspecified);
@@ -46,14 +48,19 @@ enum BiologicalSex {
 }
 
 enum TrainingExperience {
-  beginner('beginner', 'Débutant', 'Moins d\'un an de pratique régulière', 1.20),
-  intermediate('intermediate', 'Intermédiaire', 'Un à trois ans de pratique régulière', 1.00),
-  advanced('advanced', 'Avancé', 'Plus de trois ans de pratique régulière', 0.85);
+  beginner('beginner', 'Débutant', 'Moins d\'un an de pratique régulière',
+      'Beginner', 'Less than a year of consistent training', 1.20),
+  intermediate('intermediate', 'Intermédiaire', 'Un à trois ans de pratique régulière',
+      'Intermediate', 'One to three years of consistent training', 1.00),
+  advanced('advanced', 'Avancé', 'Plus de trois ans de pratique régulière',
+      'Advanced', 'More than three years of consistent training', 0.85);
 
-  const TrainingExperience(this.id, this.title, this.detail, this.recoveryFactor);
+  const TrainingExperience(this.id, this._french, this._frenchDetail,
+      this._english, this._englishDetail, this.recoveryFactor);
   final String id;
-  final String title;
-  final String detail;
+  final String _french, _frenchDetail, _english, _englishDetail;
+  String get title => tr(_french, _english);
+  String get detail => tr(_frenchDetail, _englishDetail);
 
   /// Effet de la séance répétée.
   final double recoveryFactor;
@@ -63,14 +70,15 @@ enum TrainingExperience {
 }
 
 enum SleepDuration {
-  short('short', 'Moins de 6 h', 1.20),
-  moderate('moderate', '6 à 7 h', 1.08),
-  optimal('optimal', '7 à 9 h', 1.00),
-  long('long', 'Plus de 9 h', 0.97);
+  short('short', 'Moins de 6 h', 'Under 6 hours', 1.20),
+  moderate('moderate', '6 à 7 h', '6 to 7 hours', 1.08),
+  optimal('optimal', '7 à 9 h', '7 to 9 hours', 1.00),
+  long('long', 'Plus de 9 h', 'Over 9 hours', 0.97);
 
-  const SleepDuration(this.id, this.title, this.recoveryFactor);
+  const SleepDuration(this.id, this._french, this._english, this.recoveryFactor);
   final String id;
-  final String title;
+  final String _french, _english;
+  String get title => tr(_french, _english);
   final double recoveryFactor;
 
   static SleepDuration fromId(String? id) =>
@@ -155,12 +163,12 @@ class UserProfile {
   /// Décomposition affichée dans les réglages, pour que l'utilisateur voie
   /// d'où vient le chiffre plutôt que de le subir.
   List<({String label, double factor})> get breakdown => [
-        (label: 'Expérience', factor: experience.recoveryFactor),
-        (label: 'Sommeil', factor: sleep.recoveryFactor),
-        if (age != null) (label: 'Âge', factor: ageFactor),
-        if (sex != BiologicalSex.unspecified) (label: 'Sexe', factor: sexFactor),
+        (label: tr('Expérience', 'Experience'), factor: experience.recoveryFactor),
+        (label: tr('Sommeil', 'Sleep'), factor: sleep.recoveryFactor),
+        if (age != null) (label: tr('Âge', 'Age'), factor: ageFactor),
+        if (sex != BiologicalSex.unspecified) (label: tr('Sexe', 'Sex'), factor: sexFactor),
         if (heightCm != null && weightKg != null)
-          (label: 'Corpulence', factor: bodyMassFactor),
+          (label: tr('Corpulence', 'Body size'), factor: bodyMassFactor),
       ];
 }
 
@@ -168,22 +176,42 @@ class UserProfile {
 enum ShiftType {
   morning('morning', 'Matin', '5 h – 12 h',
       'Une séance de 60 à 75 minutes en fin d\'après-midi est idéale, une fois la température corporelle au plus haut.',
+      'Early shift', 5, 12,
+      'Aim for a 60- to 75-minute workout in the late afternoon, when your body temperature peaks.',
       1.0),
   afternoon('afternoon', 'Après-midi', '12 h – 20 h',
       'Privilégiez une séance courte et intense le matin, après un échauffement plus long que d\'habitude.',
+      'Late shift', 12, 20,
+      'Go for a short, intense workout in the morning, with a longer warm-up than usual.',
       1.0),
   night('night', 'Nuit', '20 h – 4 h',
       'Entraînez-vous en début de soirée avant la prise de poste, ou après 2 à 3 heures de sommeil au réveil.',
+      'Night shift', 20, 4,
+      'Train in the early evening before your shift, or after you wake up from 2 to 3 hours of sleep.',
       1.12),
   rest('rest', 'Repos', 'Journée libre',
       'C\'est le meilleur créneau pour une séance longue sur les gros groupes musculaires.',
+      'Day off', 0, 0,
+      'Your best chance for a long workout on the big muscle groups.',
       1.0);
 
-  const ShiftType(this.id, this.title, this.schedule, this.advice, this.recoveryMultiplier);
+  const ShiftType(this.id, this._french, this._frenchSchedule, this._frenchAdvice,
+      this._english, this._start, this._end, this._englishAdvice, this.recoveryMultiplier);
   final String id;
-  final String title;
-  final String schedule;
-  final String advice;
+  final String _french, _frenchSchedule, _frenchAdvice, _english, _englishAdvice;
+  final int _start, _end;
+
+  String get advice => tr(_frenchAdvice, _englishAdvice);
+
+  /// « Matin · 5 h – 12 h », « Early shift, 5 AM – 12 PM ».
+  String get label {
+    if (!L10n.english) return '$_french · $_frenchSchedule';
+    if (this == rest) return _english;
+    String hour(int h) => L10n.twelveHour
+        ? '${h % 12 == 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}'
+        : '${h.toString().padLeft(2, '0')}:00';
+    return '$_english, ${hour(_start)} – ${hour(_end)}';
+  }
 
   /// Majoration liée à la désynchronisation circadienne. Distincte de la durée
   /// de sommeil du profil : dormir sept heures en journée ne vaut pas sept

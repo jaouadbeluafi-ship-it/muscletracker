@@ -26,12 +26,17 @@
 /// ───────────────────────────────────────────────────────────────────────────
 library;
 
+import '../core/language.dart';
+
 enum TrainingType {
   power(
     'power',
     'Puissance / Force',
     '1 à 5 répétitions, charges lourdes (85 % et plus du maximum), '
         '3 à 5 minutes de repos. Objectif : soulever plus lourd.',
+    'Strength / Power',
+    '1 to 5 reps with heavy weights (85% of your max or more), 3 to 5 minutes '
+        'of rest. Goal: lift heavier.',
     0.85,
     1.0,
   ),
@@ -40,6 +45,9 @@ enum TrainingType {
     'Hypertrophie',
     '6 à 12 répétitions, charges modérées (65 à 85 %), 1 à 3 minutes de '
         'repos, séries menées près de l\'échec. Objectif : prendre du volume.',
+    'Hypertrophy',
+    '6 to 12 reps with moderate weights (65 to 85%), 1 to 3 minutes of rest, '
+        'sets taken close to failure. Goal: build size.',
     1.0,
     1.0,
   ),
@@ -48,24 +56,31 @@ enum TrainingType {
     'Endurance de force',
     '15 répétitions et plus, charges légères (moins de 60 %), repos court. '
         'Objectif : tenir l\'effort dans la durée.',
+    'Muscular endurance',
+    '15 reps or more with light weights (under 60%), short rest. '
+        'Goal: keep going longer.',
     0.75,
     0.95,
   );
 
   const TrainingType(
     this.id,
-    this.title,
-    this.description,
+    this._french,
+    this._frenchDescription,
+    this._english,
+    this._englishDescription,
     this.recoveryFactor,
     this.proteinFactor,
   );
 
   final String id;
-  final String title;
+  final String _french, _frenchDescription, _english, _englishDescription;
+
+  String get title => tr(_french, _english);
 
   /// Explication affichée sous chaque choix : l'utilisateur ne doit pas avoir
   /// à deviner ce que recouvrent ces termes.
-  final String description;
+  String get description => tr(_frenchDescription, _englishDescription);
 
   /// Coefficient appliqué à la durée de récupération du muscle sollicité.
   final double recoveryFactor;

@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/language.dart';
+import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../domain/nutrition.dart';
 import '../../state/app_state.dart';
@@ -15,12 +17,13 @@ import '../settings/settings_page.dart';
 import 'supplement_card.dart';
 
 enum _Macro {
-  protein('Protéines', Palette.protein),
-  carbs('Glucides', Palette.carbs),
-  fat('Lipides', Palette.fat);
+  protein('Protéines', 'Protein', Palette.protein),
+  carbs('Glucides', 'Carbs', Palette.carbs),
+  fat('Lipides', 'Fat', Palette.fat);
 
-  const _Macro(this.title, this.color);
-  final String title;
+  const _Macro(this._french, this._english, this.color);
+  final String _french, _english;
+  String get title => tr(_french, _english);
   final Color color;
 
   int grams(NutritionPlan p) => switch (this) {
@@ -68,7 +71,7 @@ class _PlatePageState extends ConsumerState<PlatePage> {
       child: ListView(
         padding: pagePadding(context),
         children: [
-          Text('Votre assiette du jour', style: text.headlineSmall),
+          Text(tr('Votre assiette du jour', 'Your day on a plate'), style: text.headlineSmall),
           const SizedBox(height: Insets.md),
           if (plan == null)
             _missingProfile(context)
@@ -95,11 +98,17 @@ class _PlatePageState extends ConsumerState<PlatePage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Text(
-                'Maintien estimé : ${plan.maintenanceCalories} kcal par jour. '
-                'Estimation issue de l\'équation de Mifflin-St Jeor : marge d\'erreur '
-                'd\'environ 10 %. Ajustez selon l\'évolution réelle de votre poids sur '
-                'trois à quatre semaines. En cas de pathologie rénale, hépatique, de '
-                'diabète ou de grossesse, demandez l\'avis d\'un professionnel de santé.',
+                tr(
+                    'Maintien estimé : ${plan.maintenanceCalories} kcal par jour. '
+                    'Estimation issue de l\'équation de Mifflin-St Jeor : marge d\'erreur '
+                    'd\'environ 10 %. Ajustez selon l\'évolution réelle de votre poids sur '
+                    'trois à quatre semaines. En cas de pathologie rénale, hépatique, de '
+                    'diabète ou de grossesse, demandez l\'avis d\'un professionnel de santé.',
+                    'Estimated maintenance: ${Formatters.calories(plan.maintenanceCalories)} '
+                    'calories a day. This uses the Mifflin-St Jeor equation, which can be '
+                    'off by about 10%. Adjust based on how your weight actually changes '
+                    'over three to four weeks. If you have kidney or liver disease or '
+                    'diabetes, or if you’re pregnant, talk to a health professional first.'),
                 style: text.labelSmall,
               ),
             ),
@@ -117,8 +126,8 @@ class _PlatePageState extends ConsumerState<PlatePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Indiquez votre âge, votre taille et votre poids pour connaître '
-                'vos besoins.',
+                tr('Indiquez votre âge, votre taille et votre poids pour connaître '
+                'vos besoins.', 'Add your age, height, and weight to see how much you need.'),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: Insets.md),
@@ -126,7 +135,7 @@ class _PlatePageState extends ConsumerState<PlatePage> {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
                 ),
-                child: const Text('Compléter mon profil'),
+                child: Text(tr('Compléter mon profil', 'Complete my profile')),
               ),
             ],
           ),
@@ -193,9 +202,9 @@ class _PlatePageState extends ConsumerState<PlatePage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('${plan.targetCalories}',
+              Text(Formatters.calories(plan.targetCalories),
                   style: Theme.of(context).textTheme.headlineLarge),
-              Text('kcal', style: Theme.of(context).textTheme.bodySmall),
+              Text(tr('kcal', 'calories'), style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -248,11 +257,12 @@ class _PlatePageState extends ConsumerState<PlatePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('L’équivalent dans l’assiette', style: text.titleSmall),
+            Text(tr('L’équivalent dans l’assiette', 'What that looks like in food'), style: text.titleSmall),
             const SizedBox(height: 2),
             Text(
-              'Chaque ligne couvre à elle seule toute la journée. '
-              'Ce sont des équivalences, pas une addition.',
+              tr('Chaque ligne couvre à elle seule toute la journée. '
+              'Ce sont des équivalences, pas une addition.', 'Each line covers your whole day on its own. '
+                  'Pick and mix, don’t add them up.'),
               style: text.labelSmall,
             ),
             const SizedBox(height: Insets.sm),
@@ -264,7 +274,7 @@ class _PlatePageState extends ConsumerState<PlatePage> {
                   children: [
                     SizedBox(
                       width: 78,
-                      child: Text('${example.grams} g', style: text.labelMedium),
+                      child: Text(Units.food(example.grams), style: text.labelMedium),
                     ),
                     Expanded(
                       child: Text(
@@ -280,8 +290,17 @@ class _PlatePageState extends ConsumerState<PlatePage> {
             if (_macro == _Macro.protein) ...[
               const SizedBox(height: Insets.sm),
               Text(
-                  'Soit ${plan.proteinPerKg.toStringAsFixed(1).replaceAll('.', ',')} g '
-                  'de protéines par kilo de poids.',
+                  L10n.imperial
+                      ? tr(
+                          'Soit ${(plan.proteinPerKg / Units.poundsPerKilo).toStringAsFixed(1).replaceAll('.', ',')} g '
+                              'de protéines par livre de poids.',
+                          'That’s ${(plan.proteinPerKg / Units.poundsPerKilo).toStringAsFixed(1)} g '
+                              'of protein per pound of body weight.')
+                      : tr(
+                          'Soit ${plan.proteinPerKg.toStringAsFixed(1).replaceAll('.', ',')} g '
+                              'de protéines par kilo de poids.',
+                          'That’s ${plan.proteinPerKg.toStringAsFixed(1)} g '
+                              'of protein per kilogram of body weight.'),
                   style: text.labelSmall),
             ],
           ],

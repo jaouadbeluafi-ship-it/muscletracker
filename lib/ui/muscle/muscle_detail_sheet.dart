@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../core/language.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../domain/recovery.dart';
@@ -66,14 +67,14 @@ class MuscleDetailSheet extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall),
 
             const SizedBox(height: Insets.lg),
-            _row(context, 'Dernière séance',
-                status.lastTrained == null ? 'Jamais' : Formatters.dateAndTime(status.lastTrained!)),
-            _row(context, 'Temps écoulé', Formatters.elapsed(status.hoursSince)),
+            _row(context, tr('Dernière séance', 'Last workout'),
+                status.lastTrained == null ? tr('Jamais', 'Never') : Formatters.dateAndTime(status.lastTrained!)),
+            _row(context, tr('Temps écoulé', 'Time since'), Formatters.elapsed(status.hoursSince)),
             if (status.state == RecoveryState.neglected && status.hoursSince != null)
-              _row(context, 'Désentraînement',
-                  '${(status.hoursSince! / 24).round()} jours sans stimulus'),
+              _row(context, tr('Désentraînement', 'Without training'),
+                  tr('${(status.hoursSince! / 24).round()} jours sans stimulus', '${(status.hoursSince! / 24).round()} days')),
             if (status.readyDate != null)
-              _row(context, 'Repos jusqu’à',
+              _row(context, tr('Repos jusqu’à', 'Rest until'),
                   Formatters.readyAt(status.readyDate!, DateTime.now())),
 
           ],

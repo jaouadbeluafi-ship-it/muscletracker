@@ -13,6 +13,7 @@
 /// sans casser les sauvegardes existantes.
 library;
 
+import '../core/language.dart';
 import '../domain/muscle_group.dart';
 import '../domain/nutrition.dart';
 import '../domain/supplement.dart';
@@ -91,6 +92,8 @@ class AppSnapshot {
           'tracksTrainingType': settings.tracksTrainingType,
           'dietGoal': settings.dietGoal.id,
           'tracksSupplements': settings.tracksSupplements,
+          'language': settings.language.id,
+          'units': settings.units.id,
           'profile': {
             'sex': settings.profile.sex.id,
             'age': settings.profile.age,
@@ -168,6 +171,8 @@ class AppSnapshot {
       tracksTrainingType: s['tracksTrainingType'] as bool? ?? fallback.tracksTrainingType,
       dietGoal: DietGoal.fromId(s['dietGoal'] as String?),
       tracksSupplements: s['tracksSupplements'] as bool? ?? fallback.tracksSupplements,
+      language: AppLanguage.fromId(s['language'] as String?),
+      units: UnitSystem.fromId(s['units'] as String?),
       profile: UserProfile(
         sex: BiologicalSex.fromId(p['sex'] as String?),
         age: (p['age'] as num?)?.toInt(),

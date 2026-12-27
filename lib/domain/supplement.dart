@@ -20,114 +20,156 @@
 /// ───────────────────────────────────────────────────────────────────────────
 library;
 
-enum EvidenceLevel {
-  strong('solide'),
-  moderate('modéré'),
-  weak('faible');
+import '../core/language.dart';
 
-  const EvidenceLevel(this.label);
-  final String label;
+enum EvidenceLevel {
+  strong('preuve solide', 'strong evidence'),
+  moderate('preuve modérée', 'some evidence'),
+  weak('preuve faible', 'weak evidence');
+
+  const EvidenceLevel(this._french, this._english);
+  final String _french, _english;
+  String get label => tr(_french, _english);
 }
 
 /// Entrée du catalogue : ce que le produit est, pas ce que l'utilisateur en fait.
 class Supplement {
   const Supplement({
     required this.id,
-    required this.name,
-    required this.unit,
+    required this.french,
+    required this.englishName,
+    required String unit,
     required this.defaultDose,
     required this.defaultPerDay,
     required this.evidence,
-    required this.description,
-  });
+    required this.frenchDescription,
+    required this.englishDescription,
+  }) : _unit = unit;
 
   final String id;
-  final String name;
-  final String unit;
+  final String french;
+  final String englishName;
+  final String _unit;
+
+  String get name => tr(french, englishName);
+  String get unit => switch (_unit) {
+        'UI' => tr('UI', 'IU'),
+        'dose' => tr('dose', 'serving'),
+        _ => _unit,
+      };
   final double defaultDose;
   final int defaultPerDay;
   final EvidenceLevel evidence;
-  final String description;
+  final String frenchDescription;
+  final String englishDescription;
+
+  String get description => tr(frenchDescription, englishDescription);
 
   static const List<Supplement> catalog = [
     Supplement(
-      id: 'creatine', name: 'Créatine monohydrate', unit: 'g',
+      id: 'creatine', french: 'Créatine monohydrate', unit: 'g',
       defaultDose: 4, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      description: 'Le complément le mieux documenté pour la force et la masse. '
+      frenchDescription: 'Le complément le mieux documenté pour la force et la masse. '
           "L'effet vient de la saturation musculaire : c'est la régularité qui "
           "compte, pas l'horaire.",
+      englishName: 'Creatine monohydrate',
+      englishDescription: 'The best-studied supplement for strength and size. It works by saturating your muscles over time, so taking it every day matters more than when you take it.',
     ),
     Supplement(
-      id: 'whey', name: 'Protéine en poudre', unit: 'g',
+      id: 'whey', french: 'Protéine en poudre', unit: 'g',
       defaultDose: 30, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      description: "Utile seulement si l'apport alimentaire ne suffit pas à "
+      frenchDescription: "Utile seulement si l'apport alimentaire ne suffit pas à "
           "atteindre la cible quotidienne. Ce n'est pas un produit magique, "
           'c\'est de la nourriture pratique.',
+      englishName: 'Protein powder',
+      englishDescription: 'Only worth it if food alone doesn’t get you to your daily target. It’s not magic, just convenient food.',
     ),
     Supplement(
-      id: 'caffeine', name: 'Caféine', unit: 'mg',
+      id: 'caffeine', french: 'Caféine', unit: 'mg',
       defaultDose: 200, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      description: "3 à 6 mg par kilo, 45 à 60 min avant l'effort. Améliore la "
+      frenchDescription: "3 à 6 mg par kilo, 45 à 60 min avant l'effort. Améliore la "
           "performance et réduit la perception de l'effort. À éviter en fin de journée.",
+      englishName: 'Caffeine',
+      englishDescription: 'Take 3 to 6 mg per kg (1.4 to 2.7 mg per lb), 45 to 60 minutes before training. It improves performance and makes effort feel easier. Avoid it late in the day.',
     ),
     Supplement(
-      id: 'vitd', name: 'Vitamine D3', unit: 'UI',
+      id: 'vitd', french: 'Vitamine D3', unit: 'UI',
       defaultDose: 1500, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      description: "Carence fréquente d'octobre à avril sous nos latitudes. Un "
+      frenchDescription: "Carence fréquente d'octobre à avril sous nos latitudes. Un "
           'dosage sanguin vaut mieux qu\'une supplémentation à l\'aveugle.',
+      englishName: 'Vitamin D3',
+      englishDescription: 'Many people run low in fall and winter. A blood test is better than supplementing blindly.',
     ),
     Supplement(
-      id: 'omega3', name: 'Oméga-3 (EPA+DHA)', unit: 'mg',
+      id: 'omega3', french: 'Oméga-3 (EPA+DHA)', unit: 'mg',
       defaultDose: 1500, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      description: 'Bénéfices cardiovasculaires établis ; effet sur la '
+      frenchDescription: 'Bénéfices cardiovasculaires établis ; effet sur la '
           'récupération musculaire plus discuté.',
+      englishName: 'Omega-3 (EPA+DHA)',
+      englishDescription: 'Well-established heart benefits. The effect on muscle recovery is less clear.',
     ),
     Supplement(
-      id: 'beta', name: 'Bêta-alanine', unit: 'g',
+      id: 'beta', french: 'Bêta-alanine', unit: 'g',
       defaultDose: 4, defaultPerDay: 2, evidence: EvidenceLevel.moderate,
-      description: 'Agit sur les efforts de 1 à 4 minutes. Saturation '
+      frenchDescription: 'Agit sur les efforts de 1 à 4 minutes. Saturation '
           'progressive sur plusieurs semaines. Picotements fréquents et sans gravité.',
+      englishName: 'Beta-alanine',
+      englishDescription: 'Helps with efforts lasting 1 to 4 minutes. It takes a few weeks to build up. Tingling is common and harmless.',
     ),
     Supplement(
-      id: 'citrulline', name: 'Citrulline malate', unit: 'g',
+      id: 'citrulline', french: 'Citrulline malate', unit: 'g',
       defaultDose: 7, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      description: "Pris 60 min avant l'effort. Effet modeste sur le volume de travail.",
+      frenchDescription: "Pris 60 min avant l'effort. Effet modeste sur le volume de travail.",
+      englishName: 'Citrulline malate',
+      englishDescription: 'Take it 60 minutes before training. It may help you do slightly more total work.',
     ),
     Supplement(
-      id: 'magnesium', name: 'Magnésium', unit: 'mg',
+      id: 'magnesium', french: 'Magnésium', unit: 'mg',
       defaultDose: 350, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      description: "Intéressant en cas d'apport alimentaire faible ou de sudation "
+      frenchDescription: "Intéressant en cas d'apport alimentaire faible ou de sudation "
           'importante. Forme bisglycinate mieux tolérée.',
+      englishName: 'Magnesium',
+      englishDescription: 'Worth considering if you don’t get much from food or you sweat a lot. The bisglycinate form is easier on the stomach.',
     ),
     Supplement(
-      id: 'zinc', name: 'Zinc', unit: 'mg',
+      id: 'zinc', french: 'Zinc', unit: 'mg',
       defaultDose: 12, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      description: 'Utile en cas de carence. Au-delà, aucun bénéfice démontré et '
+      frenchDescription: 'Utile en cas de carence. Au-delà, aucun bénéfice démontré et '
           "un excès nuit à l'absorption du cuivre.",
+      englishName: 'Zinc',
+      englishDescription: 'Useful if you’re deficient. Beyond that there’s no proven benefit, and too much interferes with copper absorption.',
     ),
     Supplement(
-      id: 'multi', name: 'Multivitamines', unit: 'dose',
+      id: 'multi', french: 'Multivitamines', unit: 'dose',
       defaultDose: 1, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      description: "Filet de sécurité si l'alimentation est irrégulière. Ne "
+      frenchDescription: "Filet de sécurité si l'alimentation est irrégulière. Ne "
           'compense pas une mauvaise alimentation.',
+      englishName: 'Multivitamin',
+      englishDescription: 'A safety net if you eat irregularly. It won’t make up for a poor diet.',
     ),
     Supplement(
-      id: 'collagen', name: 'Collagène + vitamine C', unit: 'g',
+      id: 'collagen', french: 'Collagène + vitamine C', unit: 'g',
       defaultDose: 15, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      description: "Pistes sur les tendons et articulations, 30 à 60 min avant "
+      frenchDescription: "Pistes sur les tendons et articulations, 30 à 60 min avant "
           "l'effort. Preuves encore limitées.",
+      englishName: 'Collagen + vitamin C',
+      englishDescription: 'May help tendons and joints when taken 30 to 60 minutes before training. Evidence is still limited.',
     ),
     Supplement(
-      id: 'ashwagandha', name: 'Ashwagandha', unit: 'mg',
+      id: 'ashwagandha', french: 'Ashwagandha', unit: 'mg',
       defaultDose: 600, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      description: 'Signaux sur le stress et le sommeil. Données sur la '
+      frenchDescription: 'Signaux sur le stress et le sommeil. Données sur la '
           'performance peu convaincantes.',
+      englishName: 'Ashwagandha',
+      englishDescription: 'Some promising signs for stress and sleep. The evidence for performance isn’t convincing.',
     ),
     Supplement(
-      id: 'bcaa', name: 'BCAA / EAA', unit: 'g',
+      id: 'bcaa', french: 'BCAA / EAA', unit: 'g',
       defaultDose: 10, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      description: "Sans intérêt démontré si l'apport total en protéines est déjà "
+      frenchDescription: "Sans intérêt démontré si l'apport total en protéines est déjà "
           'atteint. Les acides aminés sont déjà dans la whey et la viande.',
+      englishName: 'BCAA / EAA',
+      englishDescription: 'No proven benefit if you already hit your protein target. Whey and meat already contain these amino acids.',
     ),
   ];
 

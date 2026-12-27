@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/language.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../domain/muscle_group.dart';
@@ -36,7 +37,7 @@ void showUndo(ScaffoldMessengerState messenger, String text, VoidCallback undo) 
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 6),
       persist: false,
-      action: SnackBarAction(label: 'Annuler', onPressed: undo),
+      action: SnackBarAction(label: tr('Annuler', 'Undo'), onPressed: undo),
     ));
 }
 
@@ -45,7 +46,7 @@ void recordSession(BuildContext context, WidgetRef ref, WorkoutSession session) 
   HapticFeedback.mediumImpact();
   final store = ref.read(sessionsProvider.notifier)..put(session);
   ref.invalidate(nowProvider);
-  showUndo(ScaffoldMessenger.of(context), 'Séance enregistrée : ${session.title}',
+  showUndo(ScaffoldMessenger.of(context), tr('Séance enregistrée : ${session.title}', 'Logged: ${session.title}'),
       () => store.cancel(session.id));
 }
 
@@ -81,7 +82,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.sm),
             children: [
-              Text(_editing ? 'Modifier la séance' : 'Nouvelle séance',
+              Text(_editing ? tr('Modifier la séance', 'Edit workout') : tr('Nouvelle séance', 'New workout'),
                   style: text.titleLarge),
               const SizedBox(height: Insets.md),
               Align(
@@ -90,7 +91,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
                   onPressed: _pickDate,
                   icon: const Icon(Icons.event_rounded, size: 20),
                   label: Text(date == null
-                      ? 'Maintenant'
+                      ? tr('Maintenant', 'Now')
                       : Formatters.dayAndTime(date)),
                 ),
               ),
@@ -109,12 +110,12 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
               ],
               if (ref.watch(settingsProvider).tracksTrainingType) ...[
                 const SizedBox(height: Insets.lg),
-                Text('Nature de l\'entraînement', style: text.titleSmall),
+                Text(tr('Nature de l\'entraînement', 'Type of training'), style: text.titleSmall),
                 for (final type in TrainingType.values) _typeRow(type),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text('Descentes lentes ou freinées', style: text.bodyMedium),
-                  subtitle: Text('Allonge la récupération.', style: text.labelSmall),
+                  title: Text(tr('Descentes lentes ou freinées', 'Slow lowering phase'), style: text.bodyMedium),
+                  subtitle: Text(tr('Allonge la récupération.', 'Eccentric work takes longer to recover from.'), style: text.labelSmall),
                   value: _eccentric,
                   onChanged: (v) => setState(() => _eccentric = v),
                 ),
@@ -131,8 +132,8 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
                 FilledButton(
                   onPressed: _muscles.isEmpty ? null : _save,
                   child: Text(_muscles.isEmpty
-                      ? 'Choisissez au moins un muscle'
-                      : 'Enregistrer'),
+                      ? tr('Choisissez au moins un muscle', 'Pick at least one muscle')
+                      : tr('Enregistrer', 'Save')),
                 ),
                 if (_editing)
                   TextButton(
@@ -142,7 +143,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
                       minimumSize: const Size.fromHeight(48),
                       textStyle: text.labelMedium,
                     ),
-                    child: const Text('Supprimer cette séance'),
+                    child: Text(tr('Supprimer cette séance', 'Delete this workout')),
                   ),
               ],
             ),
@@ -229,7 +230,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
     } else {
       final store = ref.read(sessionsProvider.notifier)..put(session);
       ref.invalidate(nowProvider);
-      showUndo(ScaffoldMessenger.of(context), 'Séance corrigée',
+      showUndo(ScaffoldMessenger.of(context), tr('Séance corrigée', 'Workout updated'),
           () => store.put(previous));
     }
     Navigator.of(context).pop(true);
@@ -238,7 +239,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
   void _delete() {
     final session = widget.session!;
     final store = ref.read(sessionsProvider.notifier)..cancel(session.id);
-    showUndo(ScaffoldMessenger.of(context), 'Séance supprimée',
+    showUndo(ScaffoldMessenger.of(context), tr('Séance supprimée', 'Workout deleted'),
         () => store.put(session));
     Navigator.of(context).pop();
   }

@@ -1,28 +1,38 @@
-/// Formatage centralisé des dates et durées.
+/// Formatage centralisé des dates et durées, dans la langue de l'application.
 library;
 
 import 'package:intl/intl.dart';
 
-abstract final class Formatters {
-  static final _longDate = DateFormat('EEEE d MMMM', 'fr_FR');
-  static final _dayMonth = DateFormat('d MMM', 'fr_FR');
-  static final _time = DateFormat('HH:mm', 'fr_FR');
+import 'language.dart';
 
-  static final _dayAndTime = DateFormat('EEEE d MMMM · HH:mm', 'fr_FR');
-  static final _monthYear = DateFormat('MMMM y', 'fr_FR');
-  static final _dayMonthShort = DateFormat('d/MM', 'fr_FR');
+abstract final class Formatters {
+  static final Map<String, DateFormat> _cache = {};
+
+  static DateFormat _format(String french, String english) {
+    final pattern = tr(french, english);
+    return _cache.putIfAbsent('${L10n.dateLocale} $pattern',
+        () => DateFormat(pattern, L10n.dateLocale));
+  }
+
+  static String get _clock => L10n.twelveHour ? 'h:mm a' : 'HH:mm';
 
   static String capitalized(String text) =>
       text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
-  static String dayAndTime(DateTime date) => capitalized(_dayAndTime.format(date));
-  static String monthYear(DateTime date) => capitalized(_monthYear.format(date));
-  static String dayMonthShort(DateTime date) => _dayMonthShort.format(date);
+  /// « Dimanche 27 décembre · 11:13 »
+  static String dayAndTime(DateTime date) => capitalized(
+      _format('EEEE d MMMM · HH:mm', 'EEEE, MMMM d · $_clock').format(date));
 
-  static final _weekday = DateFormat('EEEE', 'fr_FR');
-  static final _weekdayShort = DateFormat('EEE', 'fr_FR');
+  static String monthYear(DateTime date) =>
+      capitalized(_format('MMMM y', 'MMMM y').format(date));
 
-  static String weekday(DateTime date) => _weekday.format(date);
+  static String _dayMonth(DateTime date) =>
+      _format('d MMM', 'MMM d').format(date);
+
+  static String dateAndTime(DateTime date) =>
+      '${_dayMonth(date)} · ${_format('HH:mm', _clock).format(date)}';
+
+  static String weekday(DateTime date) => _format('EEEE', 'EEEE').format(date);
 
   static int _daysFrom(DateTime now, DateTime date) =>
       DateTime.utc(date.year, date.month, date.day)
@@ -30,11 +40,16 @@ abstract final class Formatters {
           .inDays;
 
   static String _day(DateTime date, DateTime now) => switch (_daysFrom(now, date)) {
-        0 => 'aujourd’hui',
-        1 => 'demain',
+        0 => tr('aujourd’hui', 'today'),
+        1 => tr('demain', 'tomorrow'),
         < 7 => weekday(date),
-        _ => _dayMonth.format(date),
+        _ => _dayMonth(date),
       };
+
+  /// « 14 h », « 2 PM » ou « 14:00 ».
+  static String _hour(DateTime date) => L10n.english
+      ? _format('', L10n.twelveHour ? 'h a' : 'HH:00').format(date)
+      : '${date.hour} h';
 
   /// Heure pleine suivante : annoncer « 11 h » pour 10 h 40 évite d'arriver
   /// trop tôt, et une estimation à la minute n'aurait aucun sens.
@@ -45,49 +60,41 @@ abstract final class Formatters {
 
   /// « demain, 9 h »
   static String moment(DateTime date, DateTime now) =>
-      '${_day(date, now)}, ${date.hour} h';
+      '${_day(date, now)}${tr(', ', ' at ')}${_hour(date)}';
 
   /// « mercredi vers 11 h »
   static String readyAt(DateTime date, DateTime now) {
     final d = _ceil(date);
-    return '${_day(d, now)} vers ${d.hour} h';
+    return '${_day(d, now)} ${tr('vers', 'around')} ${_hour(d)}';
   }
 
   /// Version courte, pour les étiquettes posées sur le corps : « mer. 11 h ».
   static String readyShort(DateTime date, DateTime now) {
     final d = _ceil(date);
-    final day = switch (_daysFrom(now, d)) {
+    final days = _daysFrom(now, d);
+    if (L10n.english && days == 0) return _hour(d);
+    final day = switch (days) {
       0 => 'auj.',
-      1 => 'demain',
-      < 7 => _weekdayShort.format(d),
-      _ => _dayMonth.format(d),
+      1 when !L10n.english => 'demain',
+      < 7 => _format('EEE', 'EEE').format(d),
+      _ => _dayMonth(d),
     };
-    return '$day ${d.hour} h';
+    return '$day ${_hour(d)}';
   }
-
-  static String longDate(DateTime date) {
-    final text = _longDate.format(date);
-    return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-  }
-
-  static String dateAndTime(DateTime date) =>
-      '${_dayMonth.format(date)} · ${_time.format(date)}';
 
   /// « 2 j 5 h » — lisible d'un coup d'œil, contrairement à « 53 h ».
   static String elapsed(double? hours) {
-    if (hours == null) return 'Jamais entraîné';
+    if (hours == null) return tr('Jamais entraîné', 'Never trained');
+    final d = tr('j', 'd');
     final days = hours ~/ 24;
     final remainder = hours.round() % 24;
     if (days == 0) return '$remainder h';
-    if (remainder == 0) return '$days j';
-    return '$days j $remainder h';
+    if (remainder == 0) return '$days $d';
+    return '$days $d $remainder h';
   }
 
-  static String duration(int minutes) {
-    final hours = minutes ~/ 60;
-    final rest = minutes % 60;
-    if (hours == 0) return '$rest min';
-    if (rest == 0) return '$hours h';
-    return '$hours h $rest';
-  }
+  /// Séparateur de milliers en anglais ; le français garde son affichage.
+  static String calories(int value) => L10n.english
+      ? NumberFormat.decimalPattern('en_US').format(value)
+      : '$value';
 }

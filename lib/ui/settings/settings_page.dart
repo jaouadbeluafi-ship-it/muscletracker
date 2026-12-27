@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../data/backup.dart';
 import '../../domain/nutrition.dart';
@@ -34,7 +35,7 @@ class SettingsPage extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: const Text('Réglages'),
+          title: Text(tr('Réglages', 'Settings')),
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(Insets.md, 0, Insets.md, Insets.xl),
@@ -46,6 +47,8 @@ class SettingsPage extends ConsumerWidget {
             _trainingSection(context, settings, apply),
             const SizedBox(height: Insets.lg),
             _trackingSection(context, settings, apply),
+            const SizedBox(height: Insets.lg),
+            _languageSection(settings, apply),
             const SizedBox(height: Insets.lg),
             if (BackupFile.available) ...[
               _backupSection(context, ref),
@@ -71,38 +74,60 @@ class SettingsPage extends ConsumerWidget {
     final complete = p.age != null && p.heightCm != null && p.weightKg != null;
 
     return _Card(
-      title: 'Profil',
-      subtitle: 'Ajuste les temps de récupération et les apports journaliers.',
+      title: tr('Profil', 'Profile'),
+      subtitle: tr('Ajuste les temps de récupération et les apports journaliers.', 'Used to adjust your recovery times and daily nutrition.'),
       children: [
         _Dropdown<BiologicalSex>(
-          label: 'Sexe',
+          label: tr('Sexe', 'Sex'),
           value: p.sex,
           items: {for (final s in BiologicalSex.values) s: s.title},
           onChanged: (v) => setProfile(p.copyWith(sex: v)),
         ),
         _NumberField(
-          label: 'Âge',
-          suffix: 'ans',
+          label: tr('Âge', 'Age'),
+          suffix: tr('ans', 'years'),
           value: p.age?.toDouble(),
           decimals: 0,
           onChanged: (v) => setProfile(p.copyWith(age: v?.round())),
         ),
-        _NumberField(
-          label: 'Taille',
-          suffix: 'cm',
-          value: p.heightCm,
-          decimals: 0,
-          onChanged: (v) => setProfile(p.copyWith(heightCm: v)),
-        ),
-        _NumberField(
-          label: 'Poids',
-          suffix: 'kg',
-          value: p.weightKg,
-          decimals: 1,
-          onChanged: (v) => setProfile(p.copyWith(weightKg: v)),
-        ),
+        if (L10n.imperial) ...[
+          _FeetField(
+            key: const ValueKey('taille en pieds'),
+            label: tr('Taille', 'Height'),
+            centimeters: p.heightCm,
+            onChanged: (v) => setProfile(p.copyWith(heightCm: v)),
+          ),
+          _NumberField(
+            key: const ValueKey('poids en livres'),
+            label: tr('Poids', 'Weight'),
+            suffix: 'lb',
+            value: p.weightKg == null
+                ? null
+                : (p.weightKg! * Units.poundsPerKilo).roundToDouble(),
+            decimals: 1,
+            onChanged: (v) => setProfile(p.copyWith(
+                weightKg: v == null ? null : v / Units.poundsPerKilo)),
+          ),
+        ] else ...[
+          _NumberField(
+            key: const ValueKey('taille en centimetres'),
+            label: tr('Taille', 'Height'),
+            suffix: 'cm',
+            value: p.heightCm,
+            decimals: 0,
+            onChanged: (v) => setProfile(p.copyWith(heightCm: v)),
+          ),
+          _NumberField(
+            key: const ValueKey('poids en kilos'),
+            label: tr('Poids', 'Weight'),
+            suffix: 'kg',
+            value: p.weightKg,
+            decimals: 1,
+            onChanged: (v) => setProfile(p.copyWith(weightKg: v)),
+          ),
+        ],
         _Dropdown<TrainingExperience>(
-          label: 'Expérience',
+          label: tr('Expérience', 'Experience'),
           value: p.experience,
           items: {for (final e in TrainingExperience.values) e: e.title},
           onChanged: (v) => setProfile(p.copyWith(experience: v)),
@@ -112,20 +137,20 @@ class SettingsPage extends ConsumerWidget {
         // dommage musculaire. Sans cette précision, le choix est arbitraire.
         _Note(p.experience.detail),
         _Dropdown<SleepDuration>(
-          label: 'Sommeil habituel',
+          label: tr('Sommeil habituel', 'Usual sleep'),
           value: p.sleep,
           items: {for (final s in SleepDuration.values) s: s.title},
           onChanged: (v) => setProfile(p.copyWith(sleep: v)),
         ),
         _Switch(
-          label: 'Adapter la récupération au profil',
+          label: tr('Adapter la récupération au profil', 'Adjust recovery to my profile'),
           value: settings.usesProfileModel,
           onChanged: (v) => apply(settings.copyWith(usesProfileModel: v)),
         ),
         if (settings.usesProfileModel)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Coefficient appliqué'),
+            title: Text(tr('Coefficient appliqué', 'Recovery multiplier')),
             trailing: Text(
               '${settings.globalRecoveryFactor.toStringAsFixed(2)} ×',
               style: const TextStyle(fontWeight: FontWeight.w600),
@@ -135,8 +160,8 @@ class SettingsPage extends ConsumerWidget {
             )),
           ),
         if (!complete)
-          _Note('Renseignez âge, taille et poids pour activer le calcul des '
-              'apports journaliers.'),
+          _Note(tr('Renseignez âge, taille et poids pour activer le calcul des '
+              'apports journaliers.', 'Add your age, height, and weight to get your daily nutrition.')),
       ],
     );
   }
@@ -148,29 +173,29 @@ class SettingsPage extends ConsumerWidget {
     final t = settings.thresholds;
 
     return _Card(
-      title: 'Temps de récupération',
+      title: tr('Temps de récupération', 'Recovery times'),
       subtitle: settings.usesProfileModel
-          ? 'Calculés à partir de votre profil et de la taille de chaque muscle.'
-          : 'Mode manuel : ces durées s\'appliquent à tous les muscles.',
+          ? tr('Calculés à partir de votre profil et de la taille de chaque muscle.', 'Based on your profile and the size of each muscle.')
+          : tr('Mode manuel : ces durées s\'appliquent à tous les muscles.', 'Manual mode: these times apply to every muscle.'),
       children: [
         if (settings.usesProfileModel) ...[
           // En mode profil, la taille du muscle est prise en compte d'office :
           // montrer les durées obtenues vaut mieux qu'un coefficient abstrait.
-          for (final entry in const [
-            ('Abdominaux, mollets, avant-bras', 0.65),
-            ('Pectoraux, dorsaux, épaules', 1.0),
-            ('Quadriceps', 1.15),
+          for (final entry in [
+            (tr('Abdominaux, mollets, avant-bras', 'Abs, calves, forearms'), 0.65),
+            (tr('Pectoraux, dorsaux, épaules', 'Chest, lats, shoulders'), 1.0),
+            (tr('Quadriceps', 'Quads'), 1.15),
           ])
             _Readout(
               label: entry.$1,
               value: '${(t.readyHours * entry.$2).round()} h',
               color: RecoveryState.ready.color,
             ),
-          _Note('Désactivez l\'adaptation au profil pour fixer vous-même ces durées.'),
+          _Note(tr('Désactivez l\'adaptation au profil pour fixer vous-même ces durées.', 'Turn off profile adjustment to set these times yourself.')),
         ] else ...[
           _Slider(
-            label: 'Seuil rouge',
-            readout: 'moins de ${settings.fatiguedHours.round()} h',
+            label: tr('Seuil rouge', 'Red: rest for'),
+            readout: tr('moins de ${settings.fatiguedHours.round()} h', 'under ${settings.fatiguedHours.round()} h'),
             color: RecoveryState.fatigued.color,
             value: settings.fatiguedHours,
             min: 6,
@@ -181,8 +206,8 @@ class SettingsPage extends ConsumerWidget {
             )),
           ),
           _Slider(
-            label: 'Seuil vert',
-            readout: 'plus de ${settings.readyHours.round()} h',
+            label: tr('Seuil vert', 'Green: ready after'),
+            readout: tr('plus de ${settings.readyHours.round()} h', 'over ${settings.readyHours.round()} h'),
             color: RecoveryState.ready.color,
             value: settings.readyHours,
             min: 12,
@@ -194,8 +219,8 @@ class SettingsPage extends ConsumerWidget {
           ),
         ],
         _Slider(
-          label: 'Seuil bleu — délaissé',
-          readout: '${settings.neglectDays} jours',
+          label: tr('Seuil bleu — délaissé', 'Blue: overdue after'),
+          readout: tr('${settings.neglectDays} jours', '${settings.neglectDays} days'),
           color: RecoveryState.neglected.color,
           value: settings.neglectDays.toDouble(),
           min: Settings.minNeglectDays.toDouble(),
@@ -203,15 +228,16 @@ class SettingsPage extends ConsumerWidget {
           onChanged: (v) => apply(settings.copyWith(neglectDays: v.round())),
         ),
         _Slider(
-          label: 'Objectif hebdomadaire',
-          readout: '${settings.weeklyGoal} séances',
+          label: tr('Objectif hebdomadaire', 'Weekly goal'),
+          readout: tr('${settings.weeklyGoal} séances', '${settings.weeklyGoal} workouts'),
           value: settings.weeklyGoal.toDouble(),
           min: 1,
           max: 14,
           onChanged: (v) => apply(settings.copyWith(weeklyGoal: v.round())),
         ),
-        _Note('Sans stimulus, la force décline après deux à trois semaines : '
-            'c\'est le seuil bleu.'),
+        _Note(tr('Sans stimulus, la force décline après deux à trois semaines : '
+            'c\'est le seuil bleu.', 'Without training, strength starts to drop after two to three weeks. '
+                'That’s what blue means.')),
       ],
     );
   }
@@ -221,25 +247,26 @@ class SettingsPage extends ConsumerWidget {
   Widget _trainingSection(
           BuildContext context, Settings settings, void Function(Settings) apply) =>
       _Card(
-        title: 'Entraînement',
+        title: tr('Entraînement', 'Training'),
         children: [
           _Switch(
-            label: 'Suggérer une séance type',
+            label: tr('Suggérer une séance type', 'Suggest workouts'),
             value: settings.showsWorkoutSuggestions,
             onChanged: (v) => apply(settings.copyWith(showsWorkoutSuggestions: v)),
           ),
           _Switch(
-            label: "Préciser la nature de l'entraînement",
+            label: tr("Préciser la nature de l'entraînement", 'Ask for the type of training'),
             value: settings.tracksTrainingType,
             onChanged: (v) => apply(settings.copyWith(tracksTrainingType: v)),
           ),
           if (settings.tracksTrainingType)
-            _Note('Puissance, hypertrophie ou endurance : chaque régime fatigue '
-                'différemment. Le choix se fait au moment de valider la séance.'),
+            _Note(tr('Puissance, hypertrophie ou endurance : chaque régime fatigue '
+                'différemment. Le choix se fait au moment de valider la séance.', 'Strength, hypertrophy, and endurance work tire your muscles '
+                    'differently. You’ll choose when you log a workout.')),
           _Dropdown<ShiftType>(
-            label: 'Poste de travail',
+            label: tr('Poste de travail', 'Work shift'),
             value: settings.shift,
-            items: {for (final s in ShiftType.values) s: '${s.title} · ${s.schedule}'},
+            items: {for (final s in ShiftType.values) s: s.label},
             onChanged: (v) => apply(settings.copyWith(shift: v)),
           ),
           _Note(settings.shift.advice),
@@ -251,29 +278,29 @@ class SettingsPage extends ConsumerWidget {
   Widget _trackingSection(
           BuildContext context, Settings settings, void Function(Settings) apply) =>
       _Card(
-        title: 'Suivi',
+        title: tr('Suivi', 'Tracking'),
         children: [
           _Switch(
-            label: 'Suivre les compléments',
+            label: tr('Suivre les compléments', 'Track supplements'),
             value: settings.tracksSupplements,
             onChanged: (v) => apply(settings.copyWith(tracksSupplements: v)),
           ),
           _Switch(
-            label: 'Suivre le cardio',
+            label: tr('Suivre le cardio', 'Track cardio'),
             value: settings.tracksCardio,
             onChanged: (v) => apply(settings.copyWith(tracksCardio: v)),
           ),
           if (settings.tracksCardio)
             _Slider(
-              label: 'Objectif cardio',
-              readout: '${settings.cardioWeeklyGoal} séances',
+              label: tr('Objectif cardio', 'Cardio goal'),
+              readout: tr('${settings.cardioWeeklyGoal} séances', '${settings.cardioWeeklyGoal} a week'),
               value: settings.cardioWeeklyGoal.toDouble(),
               min: 1,
               max: 7,
               onChanged: (v) => apply(settings.copyWith(cardioWeeklyGoal: v.round())),
             ),
           _Dropdown<DietGoal>(
-            label: 'Objectif alimentaire',
+            label: tr('Objectif alimentaire', 'Nutrition goal'),
             value: settings.dietGoal,
             items: {for (final g in DietGoal.values) g: g.title},
             onChanged: (v) => apply(settings.copyWith(dietGoal: v)),
@@ -282,20 +309,41 @@ class SettingsPage extends ConsumerWidget {
         ],
       );
 
+  // -- Langue ---------------------------------------------------------------
+
+  Widget _languageSection(Settings settings, void Function(Settings) apply) =>
+      _Card(
+        title: tr('Langue et unités', 'Language and units'),
+        children: [
+          _Dropdown<AppLanguage>(
+            label: tr('Langue', 'Language'),
+            value: settings.language,
+            items: {for (final l in AppLanguage.values) l: l.title},
+            onChanged: (v) => apply(settings.copyWith(language: v)),
+          ),
+          _Dropdown<UnitSystem>(
+            label: tr('Unités', 'Units'),
+            value: settings.units,
+            items: {for (final u in UnitSystem.values) u: u.title},
+            onChanged: (v) => apply(settings.copyWith(units: v)),
+          ),
+        ],
+      );
+
   // -- Sauvegarde -----------------------------------------------------------
 
   Widget _backupSection(BuildContext context, WidgetRef ref) {
     final count = ref.watch(sessionsProvider).length;
     return _Card(
-      title: 'Sauvegarde',
-      subtitle: 'Vos données ne sont que sur ce téléphone. Gardez-en une copie '
-          'dans Fichiers ou iCloud Drive.',
+      title: tr('Sauvegarde', 'Backup'),
+      subtitle: tr('Vos données ne sont que sur ce téléphone. Gardez-en une copie '
+          'dans Fichiers ou iCloud Drive.', 'Your data lives only on this phone. Keep a copy in Files or iCloud Drive.'),
       children: [
-        _Readout(label: 'Séances enregistrées', value: '$count'),
+        _Readout(label: tr('Séances enregistrées', 'Workouts logged'), value: '$count'),
         const SizedBox(height: Insets.sm),
         FilledButton(
           onPressed: () => _save(context, ref),
-          child: const Text('Sauvegarder mes données'),
+          child: Text(tr('Sauvegarder mes données', 'Back up my data')),
         ),
         const SizedBox(height: Insets.sm),
         SizedBox(
@@ -303,7 +351,7 @@ class SettingsPage extends ConsumerWidget {
           height: 54,
           child: OutlinedButton(
             onPressed: () => _restore(context, ref),
-            child: const Text('Restaurer une sauvegarde'),
+            child: Text(tr('Restaurer une sauvegarde', 'Restore a backup')),
           ),
         ),
       ],
@@ -326,11 +374,11 @@ class SettingsPage extends ConsumerWidget {
     if (!context.mounted) return;
     switch (result) {
       case BackupResult.shared:
-        _say(context, 'Sauvegarde transmise. Vérifiez qu\'elle est bien dans Fichiers.');
+        _say(context, tr('Sauvegarde transmise. Vérifiez qu\'elle est bien dans Fichiers.', 'Backup shared. Check that it’s in Files.'));
       case BackupResult.downloaded:
-        _say(context, 'Sauvegarde téléchargée.');
+        _say(context, tr('Sauvegarde téléchargée.', 'Backup downloaded.'));
       case BackupResult.failed:
-        _say(context, 'La sauvegarde n\'a pas pu être créée.');
+        _say(context, tr('La sauvegarde n\'a pas pu être créée.', 'Couldn’t create the backup.'));
       case BackupResult.cancelled:
         break;
     }
@@ -342,8 +390,8 @@ class SettingsPage extends ConsumerWidget {
 
     final snapshot = Backup.decode(raw);
     if (snapshot == null) {
-      _say(context, 'Ce fichier n\'est pas une sauvegarde MuscleTracker. '
-          'Rien n\'a été modifié.');
+      _say(context, tr('Ce fichier n\'est pas une sauvegarde MuscleTracker. '
+          'Rien n\'a été modifié.', 'This isn’t a MuscleTracker backup. Nothing was changed.'));
       return;
     }
 
@@ -354,18 +402,22 @@ class SettingsPage extends ConsumerWidget {
         context: context,
         builder: (dialog) => AlertDialog(
           backgroundColor: Colors.white,
-          title: const Text('Remplacer vos données ?'),
-          content: Text('Sur ce téléphone : ${current.sessions.length} séance(s). '
+          title: Text(tr('Remplacer vos données ?', 'Replace your data?')),
+          content: Text(tr(
+              'Sur ce téléphone : ${current.sessions.length} séance(s). '
               'Dans la sauvegarde : ${snapshot.sessions.length} séance(s).\n\n'
-              'Les données actuelles seront effacées.'),
+              'Les données actuelles seront effacées.',
+              'Workouts on this phone: ${current.sessions.length}. '
+              'Workouts in the backup: ${snapshot.sessions.length}.\n\n'
+              'Your current data will be erased.')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialog).pop(false),
-              child: const Text('Annuler'),
+              child: Text(tr('Annuler', 'Cancel')),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialog).pop(true),
-              child: const Text('Remplacer'),
+              child: Text(tr('Remplacer', 'Replace')),
             ),
           ],
         ),
@@ -375,18 +427,19 @@ class SettingsPage extends ConsumerWidget {
 
     await restoreSnapshot(ref, snapshot);
     if (!context.mounted) return;
-    _say(context, '${snapshot.sessions.length} séance(s) restaurée(s).');
+    _say(context, tr('${snapshot.sessions.length} séance(s) restaurée(s).',
+        'Backup restored. Workouts: ${snapshot.sessions.length}.'));
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   // -- À propos -------------------------------------------------------------
 
   Widget _aboutSection(BuildContext context) => _Card(
-        title: 'À propos',
+        title: tr('À propos', 'About'),
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Confidentialité'),
+            title: Text(tr('Confidentialité', 'Privacy')),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const PrivacyPage(),
@@ -422,13 +475,13 @@ class RecoveryModelPage extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: const Text('Modèle de récupération'),
+          title: Text(tr('Modèle de récupération', 'Recovery model')),
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(Insets.md, 0, Insets.md, Insets.xl),
           children: [
             _Card(
-              title: 'Décomposition',
+              title: tr('Décomposition', 'Breakdown'),
               children: [
                 for (final row in profile.breakdown)
                   _Readout(
@@ -437,13 +490,13 @@ class RecoveryModelPage extends ConsumerWidget {
                     color: tint(row.factor),
                   ),
                 _Readout(
-                  label: 'Poste de travail',
+                  label: tr('Poste de travail', 'Work shift'),
                   value: '${settings.shift.recoveryMultiplier.toStringAsFixed(2)} ×',
                   color: tint(settings.shift.recoveryMultiplier),
                 ),
                 const Divider(),
                 _Readout(
-                  label: 'Total appliqué',
+                  label: tr('Total appliqué', 'Total'),
                   value: '${settings.globalRecoveryFactor.toStringAsFixed(2)} ×',
                   bold: true,
                 ),
@@ -451,27 +504,32 @@ class RecoveryModelPage extends ConsumerWidget {
             ),
             const SizedBox(height: Insets.lg),
             _Card(
-              title: 'Effet sur vos seuils',
+              title: tr('Effet sur vos seuils', 'Effect on your times'),
               children: [
-                _Readout(label: 'Seuil rouge', value: '${t.fatiguedHours.round()} h'),
-                _Readout(label: 'Seuil vert', value: '${t.readyHours.round()} h'),
+                _Readout(label: tr('Seuil rouge', 'Rest for'), value: '${t.fatiguedHours.round()} h'),
+                _Readout(label: tr('Seuil vert', 'Ready after'), value: '${t.readyHours.round()} h'),
               ],
             ),
             const SizedBox(height: Insets.lg),
             _Card(
-              title: 'Ce que vaut ce calcul',
+              title: tr('Ce que vaut ce calcul', 'How reliable is this?'),
               children: [
-                _Note('Ce modèle combine des ordres de grandeur publiés sur la '
+                _Note(tr('Ce modèle combine des ordres de grandeur publiés sur la '
                     'récupération musculaire. Il n\'existe pas aujourd\'hui '
                     'd\'équation validée reliant un profil à une durée exacte : '
-                    'ces coefficients sont une aide à la décision, pas une mesure.'),
-                _Note('Du plus au moins étayé : expérience d\'entraînement et '
+                    'ces coefficients sont une aide à la décision, pas une mesure.', 'This model combines ballpark figures from published research on '
+                        'muscle recovery. No validated equation can turn a profile into '
+                        'an exact time, so treat these numbers as a guide, not a measurement.')),
+                _Note(tr('Du plus au moins étayé : expérience d\'entraînement et '
                     'sommeil sont les facteurs les plus solides, l\'âge est bien '
                     'documenté, l\'effet du sexe est réel mais modeste, et la '
                     'corpulence est le facteur le plus faible — son influence est '
-                    'plafonnée à quelques pour cent.'),
-                _Note('En cas de douleur inhabituelle, de blessure ou de '
-                    'pathologie, demandez l\'avis d\'un professionnel de santé.'),
+                    'plafonnée à quelques pour cent.', 'Training experience and sleep have the strongest evidence. Age is '
+                        'well documented. Sex has a real but small effect. Body size has the '
+                        'weakest evidence, so its influence is capped at a few percent.')),
+                _Note(tr('En cas de douleur inhabituelle, de blessure ou de '
+                    'pathologie, demandez l\'avis d\'un professionnel de santé.', 'If you have unusual pain, an injury, or a medical condition, '
+                        'talk to a health professional.')),
               ],
             ),
           ],
@@ -677,6 +735,7 @@ class _Slider extends StatelessWidget {
 /// acceptée comme séparateur décimal, et vider le champ efface la valeur.
 class _NumberField extends StatefulWidget {
   const _NumberField({
+    super.key,
     required this.label,
     required this.suffix,
     required this.value,
@@ -739,6 +798,79 @@ class _NumberFieldState extends State<_NumberField> {
                 },
               ),
             ),
+          ],
+        ),
+      );
+}
+
+/// Taille en pieds et pouces. Deux cases, une seule valeur enregistrée, en
+/// centimètres.
+class _FeetField extends StatefulWidget {
+  const _FeetField({
+    super.key,
+    required this.label,
+    required this.centimeters,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double? centimeters;
+  final ValueChanged<double?> onChanged;
+
+  @override
+  State<_FeetField> createState() => _FeetFieldState();
+}
+
+class _FeetFieldState extends State<_FeetField> {
+  late final int? _total = widget.centimeters == null
+      ? null
+      : (widget.centimeters! / Units.centimetersPerInch).round();
+  late final _feet =
+      TextEditingController(text: _total == null ? '' : '${_total ~/ 12}');
+  late final _inches =
+      TextEditingController(text: _total == null ? '' : '${_total % 12}');
+
+  @override
+  void dispose() {
+    _feet.dispose();
+    _inches.dispose();
+    super.dispose();
+  }
+
+  void _changed(String _) {
+    final feet = int.tryParse(_feet.text.trim());
+    if (feet == null) return widget.onChanged(null);
+    final inches = int.tryParse(_inches.text.trim()) ?? 0;
+    widget.onChanged((feet * 12 + inches) * Units.centimetersPerInch);
+  }
+
+  Widget _box(TextEditingController controller, String suffix) => SizedBox(
+        width: 74,
+        child: TextField(
+          controller: controller,
+          textAlign: TextAlign.right,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: '—',
+            suffixText: suffix,
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: _changed,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+                child: Text(widget.label,
+                    style: Theme.of(context).textTheme.bodyMedium)),
+            _box(_feet, tr('pi', 'ft')),
+            const SizedBox(width: 6),
+            _box(_inches, tr('po', 'in')),
           ],
         ),
       );

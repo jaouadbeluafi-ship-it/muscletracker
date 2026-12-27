@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../domain/supplement.dart';
 import '../../state/app_state.dart';
@@ -38,15 +39,15 @@ class SupplementCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Compléments alimentaires',
+              Text(tr('Compléments alimentaires', 'Supplements'),
                   style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 4),
-              Text('Choisissez ceux que vous prenez pour les suivre au quotidien.',
+              Text(tr('Choisissez ceux que vous prenez pour les suivre au quotidien.', 'Choose the ones you take to track them every day.'),
                   style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: Insets.md),
               OutlinedButton(
                 onPressed: () => _openPicker(context),
-                child: const Text('Choisir mes compléments'),
+                child: Text(tr('Choisir mes compléments', 'Choose my supplements')),
               ),
             ],
           ),
@@ -68,7 +69,7 @@ class SupplementCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Compléments du jour',
+                Text(tr('Compléments du jour', 'Today’s supplements'),
                     style: Theme.of(context).textTheme.titleSmall),
                 Text('$done / ${store.goals.length}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -79,8 +80,8 @@ class SupplementCard extends ConsumerWidget {
             ),
             Text(
               allDone
-                  ? "Tout est pris pour aujourd'hui."
-                  : 'Touchez pour cocher. Remise à zéro à minuit.',
+                  ? tr("Tout est pris pour aujourd'hui.", 'All done for today.')
+                  : tr('Touchez pour cocher. Remise à zéro à minuit.', 'Tap to check off. Resets at midnight.'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: Insets.sm),
@@ -91,7 +92,7 @@ class SupplementCard extends ConsumerWidget {
             const SizedBox(height: Insets.sm),
             OutlinedButton(
               onPressed: () => _openPicker(context),
-              child: const Text('Modifier mes compléments'),
+              child: Text(tr('Modifier mes compléments', 'Edit my supplements')),
             ),
           ],
         ),
@@ -108,8 +109,8 @@ class SupplementCard extends ConsumerWidget {
 
     final subtitle = StringBuffer(
         '${goal.dose.toStringAsFixed(goal.dose % 1 == 0 ? 0 : 1)} ${entry?.unit ?? ''}');
-    if (goal.perDay > 1) subtitle.write(' × ${goal.perDay} par jour');
-    if (streak > 2) subtitle.write(" · $streak jours d'affilée");
+    if (goal.perDay > 1) subtitle.write(tr(' × ${goal.perDay} par jour', ' × ${goal.perDay} a day'));
+    if (streak > 2) subtitle.write(tr(" · $streak jours d'affilée", ' · $streak days in a row'));
 
     return InkWell(
       onTap: () {
@@ -173,11 +174,11 @@ class SupplementPicker extends ConsumerWidget {
         controller: controller,
         padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xl),
         children: [
-          Text('Mes compléments', style: Theme.of(context).textTheme.titleLarge),
+          Text(tr('Mes compléments', 'My supplements'), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(
-            'Sélectionnez ce que vous prenez, puis ajustez la dose et le nombre '
-            'de prises par jour.',
+            tr('Sélectionnez ce que vous prenez, puis ajustez la dose et le nombre '
+            'de prises par jour.', 'Select what you take, then set the dose and how many times a day.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: Insets.md),
@@ -187,10 +188,12 @@ class SupplementPicker extends ConsumerWidget {
 
           const SizedBox(height: Insets.md),
           Text(
-            'Les niveaux de preuve renvoient à la littérature sportive, pas à un '
+            tr('Les niveaux de preuve renvoient à la littérature sportive, pas à un '
             'avis médical. En cas de traitement en cours, de pathologie rénale ou '
             'hépatique, ou de grossesse, demandez l\'avis d\'un professionnel de '
-            'santé avant toute supplémentation.',
+            'santé avant toute supplémentation.', 'Evidence levels come from sports science research and aren’t medical '
+                'advice. If you take medication, have kidney or liver disease, or are '
+                'pregnant, talk to a health professional before taking any supplement.'),
             style: Theme.of(context).textTheme.labelSmall,
           ),
         ],
@@ -237,7 +240,7 @@ class SupplementPicker extends ConsumerWidget {
                               color: color.withOpacity(0.15),
                               borderRadius: BorderRadius.circular(100),
                             ),
-                            child: Text('preuve ${item.evidence.label}',
+                            child: Text(item.evidence.label,
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(color: color, fontWeight: FontWeight.w600)),
                           ),
@@ -257,7 +260,7 @@ class SupplementPicker extends ConsumerWidget {
               padding: const EdgeInsets.only(left: 32, top: 10),
               child: Row(
                 children: [
-                  Text('Dose', style: Theme.of(context).textTheme.labelSmall),
+                  Text(tr('Dose', 'Dose'), style: Theme.of(context).textTheme.labelSmall),
                   const SizedBox(width: Insets.sm),
                   SizedBox(
                     width: 70,
@@ -276,7 +279,7 @@ class SupplementPicker extends ConsumerWidget {
                     ),
                   ),
                   const Spacer(),
-                  Text('prises/jour', style: Theme.of(context).textTheme.labelSmall),
+                  Text(tr('prises/jour', 'times a day'), style: Theme.of(context).textTheme.labelSmall),
                   const SizedBox(width: Insets.sm),
                   SizedBox(
                     width: 52,

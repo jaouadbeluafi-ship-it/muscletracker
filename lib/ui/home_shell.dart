@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/language.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import 'body/body_page.dart';
@@ -39,7 +40,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       );
 
   Widget _dock() {
-    const labels = ['Corps', 'Historique', 'Équilibre', 'Assiette'];
+    final labels = [
+      tr('Corps', 'Body'),
+      tr('Historique', 'History'),
+      tr('Équilibre', 'Balance'),
+      tr('Assiette', 'Nutrition'),
+    ];
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 12),

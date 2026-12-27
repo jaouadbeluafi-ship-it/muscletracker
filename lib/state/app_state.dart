@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/language.dart';
 import '../domain/muscle_group.dart';
 import '../domain/recovery.dart';
 import '../domain/recovery_engine.dart';
@@ -48,7 +49,7 @@ class WorkoutSession implements TrainedSession {
   final String comment;
 
   String get title =>
-      muscles.isEmpty ? 'Séance' : muscles.map((m) => m.shortName).join(' + ');
+      muscles.isEmpty ? tr('Séance', 'Workout') : muscles.map((m) => m.shortName).join(' + ');
 
   /// Coefficient transmis au moteur de récupération.
   @override
@@ -82,6 +83,8 @@ class Settings {
     this.tracksTrainingType = false,
     this.dietGoal = DietGoal.bulk,
     this.tracksSupplements = true,
+    this.language = AppLanguage.auto,
+    this.units = UnitSystem.auto,
   });
 
   final double fatiguedHours;
@@ -103,6 +106,9 @@ class Settings {
 
   /// Affiche la carte de suivi des compléments sur l'accueil.
   final bool tracksSupplements;
+
+  final AppLanguage language;
+  final UnitSystem units;
 
   /// La silhouette découle du sexe renseigné dans le profil : pas de réglage
   /// redondant. « Non précisé » retombe sur la morphologie masculine.
@@ -145,6 +151,8 @@ class Settings {
     bool? tracksTrainingType,
     DietGoal? dietGoal,
     bool? tracksSupplements,
+    AppLanguage? language,
+    UnitSystem? units,
   }) =>
       Settings(
         fatiguedHours: fatiguedHours ?? this.fatiguedHours,
@@ -160,6 +168,8 @@ class Settings {
         tracksTrainingType: tracksTrainingType ?? this.tracksTrainingType,
         dietGoal: dietGoal ?? this.dietGoal,
         tracksSupplements: tracksSupplements ?? this.tracksSupplements,
+        language: language ?? this.language,
+        units: units ?? this.units,
       );
 }
 
@@ -225,11 +235,15 @@ class CardioStore extends StateNotifier<List<CardioEntry>> {
 }
 
 class SettingsStore extends StateNotifier<Settings> {
-  SettingsStore(this._persistence) : super(_persistence.snapshot.settings);
+  SettingsStore(this._persistence) : super(_persistence.snapshot.settings) {
+    L10n.apply(state.language, state.units);
+  }
 
   final Persistence _persistence;
 
   void update(Settings next) {
+    // Avant de prévenir les écrans : ils se reconstruisent dans la foulée.
+    L10n.apply(next.language, next.units);
     state = next;
     _persistence.update((s) => s.copyWith(settings: next));
   }

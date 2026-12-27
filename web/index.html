@@ -34,6 +34,13 @@
 <body>
   <div id="boot">Chargement…</div>
   <script>
+    // Avant le demarrage de l'app, on suit la langue du navigateur.
+    if (!navigator.language.toLowerCase().startsWith("fr")) {
+      document.documentElement.lang = "en";
+      document.getElementById("boot").textContent = "Loading…";
+    }
+  </script>
+  <script>
     window.addEventListener('flutter-first-frame', function () {
       var boot = document.getElementById('boot');
       if (boot) boot.remove();

@@ -4,6 +4,7 @@ library;
 
 import 'dart:ui' show Color;
 
+import '../core/language.dart';
 import 'muscle_group.dart';
 
 // ---------------------------------------------------------------------------
@@ -16,23 +17,33 @@ enum RecoveryState {
   fatigued(
     'Repos',
     'Muscle sollicité récemment. Laissez-le récupérer.',
+    'Rest',
+    'You worked this muscle recently. Give it time to recover.',
   ),
   recovering(
     'En récupération',
     'Récupération en cours. Entraînement possible, mais déconseillé.',
+    'Recovering',
+    'Still recovering. You can train it, but it’s better to wait.',
   ),
   ready(
     'Récupéré',
     'Muscle totalement récupéré. Vous pouvez l\'entraîner.',
+    'Recovered',
+    'Fully recovered and ready to train.',
   ),
   neglected(
     'Délaissé',
     'Aucune sollicitation depuis longtemps. Le désentraînement s\'amorce : à reprogrammer en priorité.',
+    'Overdue',
+    'It’s been a while. You’re starting to lose progress here, so train it soon.',
   );
 
-  const RecoveryState(this.title, this.advice);
-  final String title;
-  final String advice;
+  const RecoveryState(
+      this._french, this._frenchAdvice, this._english, this._englishAdvice);
+  final String _french, _frenchAdvice, _english, _englishAdvice;
+  String get title => tr(_french, _english);
+  String get advice => tr(_frenchAdvice, _englishAdvice);
 
   /// Couleur représentative, pour les légendes et les pastilles.
   Color get color => switch (this) {

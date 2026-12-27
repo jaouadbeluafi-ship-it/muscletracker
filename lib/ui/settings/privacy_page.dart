@@ -4,12 +4,15 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
 
-  static const List<(String, String)> sections = [
+  static List<(String, String)> get sections => L10n.english ? _english : _french;
+
+  static const List<(String, String)> _french = [
     ('En bref',
         'MuscleTracker n\'a ni compte, ni publicité, ni outil de mesure '
             'd\'audience. Vos données restent sur votre appareil.'),
@@ -36,6 +39,30 @@ class PrivacyPage extends StatelessWidget {
             'un professionnel de santé.'),
   ];
 
+  static const List<(String, String)> _english = [
+    ('In short',
+        'MuscleTracker has no account, no ads, and no analytics. Your data '
+            'stays on your device.'),
+    ('What you enter',
+        'Workouts, cardio, supplements, settings, and your profile: sex, age, '
+            'height, weight, and sleep. The app uses this only to work out your '
+            'recovery times and nutrition estimates, right on your device.'),
+    ('What gets sent',
+        'None of this data is sent to us. The web version is hosted by GitHub, '
+            'which may record technical connection data, such as your IP address, '
+            'when the page loads.'),
+    ('Backups',
+        'A backup file is created only when you ask for one, and it goes where '
+            'you save it. It isn’t encrypted, so keep it somewhere private. Your '
+            'phone’s own backup may also include the app’s data.'),
+    ('Deleting your data',
+        'Uninstalling the app deletes the data inside it. Remember to delete '
+            'your backup files too.'),
+    ('Health',
+        'The times and amounts shown are estimates, not medical advice. If you '
+            'have pain, an injury, or an illness, see a health professional.'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -44,7 +71,7 @@ class PrivacyPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: const Text('Confidentialité'),
+          title: Text(tr('Confidentialité', 'Privacy')),
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(Insets.md, 0, Insets.md, Insets.xl),

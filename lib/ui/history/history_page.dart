@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/language.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
@@ -50,18 +51,18 @@ class HistoryPage extends ConsumerWidget {
       child: ListView(
         padding: pagePadding(context),
         children: [
-          Text('Historique', style: text.headlineLarge),
+          Text(tr('Historique', 'History'), style: text.headlineLarge),
           const SizedBox(height: 4),
           Text(
             entries.isEmpty
-                ? 'Vos séances apparaîtront ici.'
-                : 'Touchez une séance pour la corriger ou la supprimer.',
+                ? tr('Vos séances apparaîtront ici.', 'Your workouts will show up here.')
+                : tr('Touchez une séance pour la corriger ou la supprimer.', 'Tap a workout to edit or delete it.'),
             style: text.bodySmall,
           ),
           const SizedBox(height: Insets.md),
           FilledButton(
             onPressed: () => showSessionSheet(context),
-            child: const Text('Ajouter une séance'),
+            child: Text(tr('Ajouter une séance', 'Add a workout')),
           ),
           const SizedBox(height: Insets.lg),
           ...rows,
@@ -130,11 +131,11 @@ class _CardioTile extends ConsumerWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Supprimer',
+              tooltip: tr('Supprimer', 'Delete'),
               icon: const Icon(Icons.close_rounded, size: 20, color: Palette.muted),
               onPressed: () {
                 final store = ref.read(cardioProvider.notifier)..remove(entry.id);
-                showUndo(ScaffoldMessenger.of(context), 'Cardio supprimé',
+                showUndo(ScaffoldMessenger.of(context), tr('Cardio supprimé', 'Cardio deleted'),
                     () => store.put(entry));
               },
             ),

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/language.dart';
 import '../../anatomy/body_anatomy.dart';
 import '../../anatomy/body_map.dart';
 import '../../core/formatters.dart';
@@ -78,13 +79,15 @@ class _BodyPageState extends ConsumerState<BodyPage> {
     final ready = statuses.values.where((s) => s.progress >= 1).length;
 
     final title = last?.muscle.displayName ??
-        (ready > 1 ? '$ready muscles prêts' : '$ready muscle prêt');
+        (ready > 1
+            ? tr('$ready muscles prêts', '$ready muscles ready')
+            : tr('$ready muscle prêt', '$ready muscle ready'));
     final subtitle = last != null
         ? _describe(last, now)
         : hours > 0
             ? Formatters.capitalized(
                 Formatters.moment(now.add(Duration(hours: hours)), now))
-            : 'Touchez un muscle';
+            : tr('Touchez un muscle', 'Tap a muscle');
 
     return SizedBox(
       height: 62,
@@ -143,14 +146,19 @@ class _BodyPageState extends ConsumerState<BodyPage> {
                   _side == BodySide.front ? BodySide.back : BodySide.front);
             },
             icon: const Icon(Icons.threesixty_rounded, size: 21),
-            label: Text(_side == BodySide.front ? 'Dos' : 'Face',
+            label: Text(
+                _side == BodySide.front
+                    ? BodySide.back.title
+                    : BodySide.front.title,
                 semanticsLabel:
-                    _side == BodySide.front ? 'Voir le dos' : 'Voir la face'),
+                    _side == BodySide.front
+                        ? tr('Voir le dos', 'Show the back')
+                        : tr('Voir la face', 'Show the front')),
           ),
           const SizedBox(width: 6),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
-            tooltip: 'Réglages',
+            tooltip: tr('Réglages', 'Settings'),
             style: IconButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: Palette.ink,
@@ -168,11 +176,11 @@ class _BodyPageState extends ConsumerState<BodyPage> {
   static String _describe(MuscleStatus status, DateTime now) {
     final ready = status.readyDate;
     if (status.progress < 1 && ready != null) {
-      return 'Repos jusqu’à ${Formatters.readyShort(ready, now)}';
+      return tr('Repos jusqu’à ${Formatters.readyShort(ready, now)}', 'Rest until ${Formatters.readyShort(ready, now)}');
     }
     return status.state == RecoveryState.neglected
-        ? 'Longtemps sans séance'
-        : 'C’est le bon moment';
+        ? tr('Longtemps sans séance', 'Not trained in a while')
+        : tr('C’est le bon moment', 'Good to go');
   }
 
   // -- Corps ----------------------------------------------------------------
@@ -314,7 +322,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
           Text('Cardio',
               style: text.labelSmall
                   ?.copyWith(color: Palette.ink, fontWeight: FontWeight.w700, height: 1.2)),
-          Text('${done.length} sur $goal',
+          Text(tr('${done.length} sur $goal', '${done.length} of $goal'),
               style: text.labelSmall?.copyWith(fontSize: 12.5, height: 1.2)),
           // Au-delà de trois séances visées, les cases glissent avec le total :
           // on garde toujours la dernière cochée et la prochaine à cocher.
@@ -324,7 +332,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               final index = first + i;
               final checked = index < done.length;
               return IconButton(
-                tooltip: checked ? 'Annuler cette séance cardio' : 'Cardio fait',
+                tooltip: checked ? tr('Annuler cette séance cardio', 'Undo this cardio session') : tr('Cardio fait', 'Mark cardio as done'),
                 constraints: const BoxConstraints.tightFor(width: 46, height: 38),
                 padding: EdgeInsets.zero,
                 onPressed: () => toggle(checked, index),
@@ -359,7 +367,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               ..addAll(muscles);
           });
         },
-        child: const Text('Conseil'),
+        child: Text(tr('Conseil', 'Suggested')),
       );
 
   // -- Panneaux du bas ------------------------------------------------------
@@ -384,7 +392,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
             child: Row(
               children: [
                 Expanded(
-                    child: Text('Quand y allez-vous ?',
+                    child: Text(tr('Quand y allez-vous ?', 'When’s your next workout?'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: text.labelLarge)),
@@ -399,11 +407,11 @@ class _BodyPageState extends ConsumerState<BodyPage> {
                     ),
                     onPressed: () =>
                         ref.read(previewHoursProvider.notifier).state = 0,
-                    child: const Text('Maintenant'),
+                    child: Text(tr('Maintenant', 'Now')),
                   )
                 else if (following != null)
                   Text(
-                      'Ensuite : ${following.muscle.shortName.toLowerCase()}',
+                      tr('Ensuite : ${following.muscle.shortName.toLowerCase()}', 'Next: ${following.muscle.shortName.toLowerCase()}'),
                       style: text.bodySmall),
               ],
             ),
@@ -458,12 +466,12 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               Expanded(
                 child: FilledButton(
                   onPressed: _save,
-                  child: const Text('Enregistrer la séance'),
+                  child: Text(tr('Enregistrer la séance', 'Log workout')),
                 ),
               ),
               const SizedBox(width: Insets.sm),
               IconButton(
-                tooltip: 'Choisir une autre date',
+                tooltip: tr('Choisir une autre date', 'Pick another date'),
                 style: IconButton.styleFrom(
                   backgroundColor: Palette.field,
                   foregroundColor: Palette.ink,

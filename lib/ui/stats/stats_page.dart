@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/language.dart';
 import '../../anatomy/body_map.dart';
 import '../../core/theme.dart';
 import '../../domain/muscle_group.dart';
@@ -52,16 +53,16 @@ class _StatsPageState extends ConsumerState<StatsPage> {
         children: [
           Text(_headline(rows), style: text.headlineSmall),
           const SizedBox(height: 4),
-          Text('Plus un muscle est foncé, plus il a travaillé.',
+          Text(tr('Plus un muscle est foncé, plus il a travaillé.', 'The darker the muscle, the more you’ve trained it.'),
               style: text.bodySmall),
           const SizedBox(height: Insets.md),
           SegmentedButton<int>(
             expandedInsets: EdgeInsets.zero,
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 30, label: Text('30 jours')),
-              ButtonSegment(value: 90, label: Text('90 jours')),
-              ButtonSegment(value: 0, label: Text('Tout')),
+            segments: [
+              ButtonSegment(value: 30, label: Text(tr('30 jours', '30 days'))),
+              ButtonSegment(value: 90, label: Text(tr('90 jours', '90 days'))),
+              ButtonSegment(value: 0, label: Text(tr('Tout', 'All time'))),
             ],
             selected: {_days},
             onSelectionChanged: (v) => setState(() => _days = v.first),
@@ -75,8 +76,11 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                     constraints: const BoxConstraints(maxHeight: 380),
                     child: Semantics(
                       image: true,
-                      label: 'Volume de travail, ${side.title.toLowerCase()}. '
-                          'Le détail est dans la liste.',
+                      label: tr(
+                          'Volume de travail, ${side.title.toLowerCase()}. '
+                              'Le détail est dans la liste.',
+                          'Training volume, ${side.title.toLowerCase()}. '
+                              'Details are in the list.'),
                       child: BodyMap(
                           colors: colors, side: side, figure: settings.figure),
                     ),
@@ -87,7 +91,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           const SizedBox(height: Insets.lg),
           _weeks(context, [
             (
-              'Musculation',
+              tr('Musculation', 'Strength'),
               TrainingStats.weekly(sessions.map((s) => s.date), now),
               settings.weeklyGoal
             ),
@@ -107,14 +111,14 @@ class _StatsPageState extends ConsumerState<StatsPage> {
 
   /// Le constat le plus utile, en une phrase.
   String _headline(List<({MuscleGroup muscle, int count})> rows) {
-    if (rows.first.count == 0) return 'Aucune séance sur cette période';
+    if (rows.first.count == 0) return tr('Aucune séance sur cette période', 'No workouts in this period');
     final idle = [for (final r in rows) if (r.count == 0) r.muscle.displayName];
-    if (idle.isEmpty) return 'Tous vos muscles ont travaillé';
-    if (idle.length > 3) return '${idle.length} muscles n’ont pas travaillé';
+    if (idle.isEmpty) return tr('Tous vos muscles ont travaillé', 'You’ve trained every muscle');
+    if (idle.length > 3) return tr('${idle.length} muscles n’ont pas travaillé', '${idle.length} muscles not trained');
     final names = idle.length == 1
         ? idle.first
-        : '${idle.sublist(0, idle.length - 1).join(', ')} et ${idle.last}';
-    return 'Pas travaillés : ${names.toLowerCase()}';
+        : '${idle.sublist(0, idle.length - 1).join(', ')} ${tr('et', 'and')} ${idle.last}';
+    return tr('Pas travaillés : ${names.toLowerCase()}', 'Not trained: ${names.toLowerCase()}');
   }
 
   Widget _weeks(
@@ -145,7 +149,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(title, style: text.labelMedium),
-                        Text('${weeks.last.count} sur $goal cette semaine',
+                        Text(tr('${weeks.last.count} sur $goal cette semaine', '${weeks.last.count} of $goal this week'),
                             style: text.labelSmall),
                         const SizedBox(height: Insets.md),
                         _dots(title, weeks, goal, height),
@@ -156,8 +160,9 @@ class _StatsPageState extends ConsumerState<StatsPage> {
               ],
             ),
             const SizedBox(height: Insets.md),
-            Text('Huit dernières semaines, la semaine en cours à droite. '
-                'Une pastille pleine : une séance.',
+            Text(tr('Huit dernières semaines, la semaine en cours à droite. '
+                'Une pastille pleine : une séance.', 'Last eight weeks, with this week on the right. '
+                    'Each filled dot is one workout.'),
                 style: text.labelSmall),
           ],
         ),
@@ -168,7 +173,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
   Widget _dots(String title, List<({DateTime monday, int count})> weeks,
       int goal, int height) {
     return Semantics(
-      label: '$title, séances par semaine : '
+      label: '$title, ${tr('séances par semaine :', 'workouts per week:')} '
           '${weeks.map((w) => w.count).join(', ')}',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -210,7 +215,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Séances par muscle', style: text.titleSmall),
+            Text(tr('Séances par muscle', 'Workouts per muscle'), style: text.titleSmall),
             const SizedBox(height: Insets.sm),
             for (final row in rows)
               Padding(

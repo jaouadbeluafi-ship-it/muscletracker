@@ -36,6 +36,7 @@
 /// ───────────────────────────────────────────────────────────────────────────
 library;
 
+import '../core/language.dart';
 import 'training_type.dart';
 import 'user_profile.dart';
 
@@ -46,21 +47,27 @@ import 'user_profile.dart';
 /// déficit énergétique.
 enum DietGoal {
   cut('cut', 'Sèche', 0.82, 0.35,
-      'Déficit modéré : perdre du gras en préservant le muscle.'),
+      'Déficit modéré : perdre du gras en préservant le muscle.',
+      'Cut', 'Moderate deficit: lose fat while keeping your muscle.'),
   maintain('maintain', 'Maintien', 1.00, 0.0,
-      'Stabiliser le poids et progresser à composition constante.'),
+      'Stabiliser le poids et progresser à composition constante.',
+      'Maintain', 'Hold your weight steady while you keep getting stronger.'),
   bulk('bulk', 'Prise de masse', 1.12, 0.0,
-      'Surplus léger : construire du muscle en limitant la prise de gras.');
+      'Surplus léger : construire du muscle en limitant la prise de gras.',
+      'Bulk', 'Small surplus: build muscle while keeping fat gain low.');
 
-  const DietGoal(this.id, this.title, this.calorieFactor, this.proteinBonus, this.description);
+  const DietGoal(this.id, this._french, this.calorieFactor, this.proteinBonus,
+      this._frenchDescription, this._english, this._englishDescription);
 
   final String id;
-  final String title;
+  final String _french, _frenchDescription, _english, _englishDescription;
   final double calorieFactor;
+
+  String get title => tr(_french, _english);
+  String get description => tr(_frenchDescription, _englishDescription);
 
   /// Grammes de protéines par kilo ajoutés à la base.
   final double proteinBonus;
-  final String description;
 
   static DietGoal fromId(String? id) =>
       values.firstWhere((g) => g.id == id, orElse: () => DietGoal.bulk);
@@ -104,8 +111,6 @@ class FoodEquivalent {
 
   /// Précision utile, par exemple le poids une fois cuit.
   final String? note;
-
-  String get label => note == null ? '$grams g de $food' : '$grams g de $food ($note)';
 }
 
 abstract final class NutritionCalculator {
@@ -207,26 +212,29 @@ abstract final class NutritionCalculator {
   // Objectif : rendre les grammes parlants, pas remplacer une pesée précise.
 
   static List<FoodEquivalent> proteinExamples(int grams) => [
-        FoodEquivalent(food: 'blanc de poulet', grams: (grams / 0.31).round(), note: 'cuit'),
-        FoodEquivalent(food: 'œufs entiers', grams: (grams / 0.126).round(), note: 'environ ${(grams / 0.126 / 55).round()} œufs'),
-        FoodEquivalent(food: 'thon au naturel', grams: (grams / 0.26).round(), note: 'égoutté'),
-        FoodEquivalent(food: 'lentilles', grams: (grams / 0.09).round(), note: 'cuites'),
-        FoodEquivalent(food: 'fromage blanc 0 %', grams: (grams / 0.08).round()),
+        FoodEquivalent(food: tr('blanc de poulet', 'chicken breast'), grams: (grams / 0.31).round(), note: tr('cuit', 'cooked')),
+        FoodEquivalent(food: tr('œufs entiers', 'whole eggs'), grams: (grams / 0.126).round(), note: tr('environ ${(grams / 0.126 / 55).round()} œufs', 'about ${(grams / 0.126 / 55).round()} large eggs')),
+        FoodEquivalent(food: tr('thon au naturel', 'tuna canned in water'), grams: (grams / 0.26).round(), note: tr('égoutté', 'drained')),
+        FoodEquivalent(food: tr('lentilles', 'lentils'), grams: (grams / 0.09).round(), note: tr('cuites', 'cooked')),
+        // Produit laitier maigre courant dans chaque pays.
+        L10n.english
+            ? FoodEquivalent(food: 'nonfat Greek yogurt', grams: (grams / 0.10).round())
+            : FoodEquivalent(food: 'fromage blanc 0 %', grams: (grams / 0.08).round()),
       ];
 
   static List<FoodEquivalent> carbExamples(int grams) => [
-        FoodEquivalent(food: 'riz blanc', grams: (grams / 0.78).round(), note: 'cru, soit ${(grams / 0.28).round()} g cuit'),
-        FoodEquivalent(food: 'pâtes', grams: (grams / 0.75).round(), note: 'crues, soit ${(grams / 0.25).round()} g cuites'),
-        FoodEquivalent(food: 'pommes de terre', grams: (grams / 0.17).round(), note: 'cuites'),
-        FoodEquivalent(food: 'pain complet', grams: (grams / 0.45).round()),
-        FoodEquivalent(food: 'flocons d\'avoine', grams: (grams / 0.60).round(), note: 'crus'),
+        FoodEquivalent(food: tr('riz blanc', 'white rice'), grams: (grams / 0.78).round(), note: tr('cru, soit ${(grams / 0.28).round()} g cuit', 'dry, or ${Units.food((grams / 0.28).round())} cooked')),
+        FoodEquivalent(food: tr('pâtes', 'pasta'), grams: (grams / 0.75).round(), note: tr('crues, soit ${(grams / 0.25).round()} g cuites', 'dry, or ${Units.food((grams / 0.25).round())} cooked')),
+        FoodEquivalent(food: tr('pommes de terre', 'potatoes'), grams: (grams / 0.17).round(), note: tr('cuites', 'cooked')),
+        FoodEquivalent(food: tr('pain complet', 'whole-wheat bread'), grams: (grams / 0.45).round()),
+        FoodEquivalent(food: tr('flocons d\'avoine', 'rolled oats'), grams: (grams / 0.60).round(), note: tr('crus', 'dry')),
       ];
 
   static List<FoodEquivalent> fatExamples(int grams) => [
-        FoodEquivalent(food: 'huile d\'olive', grams: (grams / 1.0).round(), note: 'environ ${(grams / 10).round()} cuillères à soupe'),
-        FoodEquivalent(food: 'amandes', grams: (grams / 0.50).round()),
-        FoodEquivalent(food: 'avocat', grams: (grams / 0.15).round(), note: 'environ ${(grams / 0.15 / 200).toStringAsFixed(1)} avocat'),
-        FoodEquivalent(food: 'beurre de cacahuète', grams: (grams / 0.50).round()),
-        FoodEquivalent(food: 'saumon', grams: (grams / 0.13).round(), note: 'cuit'),
+        FoodEquivalent(food: tr('huile d\'olive', 'olive oil'), grams: (grams / 1.0).round(), note: tr('environ ${(grams / 10).round()} cuillères à soupe', 'about ${(grams / 13.5).round()} tablespoons')),
+        FoodEquivalent(food: tr('amandes', 'almonds'), grams: (grams / 0.50).round()),
+        FoodEquivalent(food: tr('avocat', 'avocado'), grams: (grams / 0.15).round(), note: tr('environ ${(grams / 0.15 / 200).toStringAsFixed(1)} avocat', 'about ${(grams / 0.15 / 200).toStringAsFixed(1)} avocados')),
+        FoodEquivalent(food: tr('beurre de cacahuète', 'peanut butter'), grams: (grams / 0.50).round()),
+        FoodEquivalent(food: tr('saumon', 'salmon'), grams: (grams / 0.13).round(), note: tr('cuit', 'cooked')),
       ];
 }

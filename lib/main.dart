@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'core/language.dart';
 import 'anatomy/body_map.dart';
 import 'core/theme.dart';
 import 'data/persistence.dart';
@@ -12,6 +13,7 @@ import 'ui/home_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr_FR');
+  await initializeDateFormatting('en_US');
 
   // Les données sont lues AVANT le premier affichage. L'accueil s'ouvre
   // donc directement sur l'état réel : pas d'indicateur de chargement, pas
@@ -67,12 +69,14 @@ class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
 
   @override
   Widget build(BuildContext context) {
+    // Lire les réglages fixe la langue, et reconstruit tout si elle change.
+    ref.watch(settingsProvider.select((s) => (s.language, s.units)));
     return MaterialApp(
       title: 'MuscleTracker',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      locale: const Locale('fr', 'FR'),
-      supportedLocales: const [Locale('fr', 'FR')],
+      locale: L10n.locale,
+      supportedLocales: const [Locale('fr', 'FR'), Locale('en', 'US')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

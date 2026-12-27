@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/language.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 
@@ -52,8 +53,8 @@ class TimeRibbon extends StatelessWidget {
         children: [
           Semantics(
             slider: true,
-            label: 'Heure de la prochaine séance',
-            value: hours == 0 ? 'Maintenant' : target,
+            label: tr('Heure de la prochaine séance', 'Time of your next workout'),
+            value: hours == 0 ? tr('Maintenant', 'Now') : target,
             increasedValue: Formatters.moment(
                 now.add(Duration(hours: math.min(span, hours + 1))), now),
             decreasedValue: Formatters.moment(
@@ -122,7 +123,7 @@ class TimeRibbon extends StatelessWidget {
             left: from,
             width: to - from,
             child: Text(
-              i == 0 ? 'aujourd’hui' : Formatters.weekday(day),
+              i == 0 ? tr('aujourd’hui', 'today') : Formatters.weekday(day),
               textAlign: TextAlign.center,
               softWrap: false,
               overflow: TextOverflow.fade,
