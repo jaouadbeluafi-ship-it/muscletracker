@@ -10,6 +10,7 @@ on:
       - 'lib/**'
       - 'web/**'
       - 'assets/**'
+      - 'tool/**'
       - 'pubspec.yaml'
       - '.github/workflows/build-web.yml'
   workflow_dispatch:
@@ -52,6 +53,9 @@ jobs:
       # premier lancement, ce qui casse l'usage hors ligne.
       - name: Compilation
         run: flutter build web --release --no-web-resources-cdn --base-href /muscletracker/
+
+      - name: Preparer l'usage hors connexion
+        run: python3 tool/hors_connexion.py build/web
 
       - name: Deposer dans docs/
         if: github.ref == 'refs/heads/main'
