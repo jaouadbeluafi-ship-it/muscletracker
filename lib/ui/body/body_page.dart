@@ -21,6 +21,7 @@ import '../../state/app_state.dart';
 import '../history/session_sheet.dart';
 import '../muscle/muscle_detail_sheet.dart';
 import '../settings/settings_page.dart';
+import 'ready_names.dart';
 import 'time_ribbon.dart';
 
 class BodyPage extends ConsumerStatefulWidget {
@@ -76,24 +77,75 @@ class _BodyPageState extends ConsumerState<BodyPage> {
   Widget _header(Map<MuscleGroup, MuscleStatus> statuses, DateTime now, int hours) {
     final text = Theme.of(context).textTheme;
     final last = _picked.isEmpty ? null : statuses[_picked.last];
-    final ready = statuses.values.where((s) => s.progress >= 1).length;
+    final ready = {
+      for (final s in statuses.values)
+        if (s.progress >= 1) s.muscle
+    };
     final projected = last == null && hours > 0;
+    final firstRun = ref.watch(sessionsProvider).isEmpty;
 
     final title = last?.muscle.displayName ??
-        (ready > 1
-            ? tr('$ready muscles prêts', '$ready muscles ready')
-            : tr('$ready muscle prêt', '$ready muscle ready'));
-    final subtitle = last != null
-        ? _describe(last, now)
-        : hours > 0
+        (projected
             ? Formatters.capitalized(
                 Formatters.moment(now.add(Duration(hours: hours)), now))
-            : tr('Touchez un muscle', 'Tap a muscle');
+            : ready.length > 1
+                ? tr('${ready.length} muscles prêts', '${ready.length} muscles ready')
+                : tr('${ready.length} muscle prêt', '${ready.length} muscle ready'));
 
+    // Hauteur constante : le corps ne doit pas bouger quand on touche un
+    // muscle ou qu'on déplace le curseur.
     return SizedBox(
-      height: 62,
-      child: Row(
+      height: 48 + ReadyNames.lineHeight * 2,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 48, child: _titleRow(title, last, projected)),
+          if (last != null)
+            InkWell(
+              onTap: () => _openDetails(last.muscle),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: SizedBox(
+                  height: ReadyNames.lineHeight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_describe(last, now), style: text.bodySmall),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.info_outline_rounded,
+                          size: 16, color: Palette.muted),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else if (firstRun)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                  tr('Touchez les muscles que vous venez de travailler.',
+                      'Tap the muscles you just trained.'),
+                  maxLines: 2,
+                  style: text.bodySmall),
+            )
+          else
+            ReadyNames(
+              ready: ready,
+              side: _side,
+              onShow: (side) {
+                HapticFeedback.selectionClick();
+                setState(() => _side = side);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _titleRow(String title, MuscleStatus? last, bool projected) {
+    final text = Theme.of(context).textTheme;
+    return Row(
         children: [
           Expanded(
             child: Semantics(
@@ -101,45 +153,27 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               child: InkWell(
                 onTap: last == null ? null : () => _openDetails(last.muscle),
                 borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 2, 4, 2),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(title, maxLines: 1, style: text.headlineSmall),
-                      ),
-                      Row(
-                        children: [
-                          Flexible(
-                            // Même habit que la bulle du curseur : ce corps
-                            // est celui de plus tard, pas de maintenant.
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: projected ? 8 : 0),
-                              decoration: BoxDecoration(
-                                color: projected ? Palette.ink : null,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: projected
-                                      ? text.bodySmall
-                                          ?.copyWith(color: Colors.white)
-                                      : text.bodySmall),
-                            ),
-                          ),
-                          if (last != null) ...[
-                            const SizedBox(width: 4),
-                            const Icon(Icons.info_outline_rounded,
-                                size: 16, color: Palette.muted),
-                          ],
-                        ],
-                      ),
-                    ],
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  // Même habit que la bulle du curseur : ce corps est celui
+                  // de plus tard, pas de maintenant.
+                  child: Container(
+                    margin: EdgeInsets.only(left: projected ? 4 : 6, right: 6),
+                    padding: projected
+                        ? const EdgeInsets.fromLTRB(11, 4, 11, 5)
+                        : EdgeInsets.zero,
+                    decoration: BoxDecoration(
+                      color: projected ? Palette.ink : null,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(title,
+                          maxLines: 1,
+                          style: text.headlineSmall?.copyWith(
+                              color: projected ? Colors.white : null)),
+                    ),
                   ),
                 ),
               ),
@@ -183,7 +217,6 @@ class _BodyPageState extends ConsumerState<BodyPage> {
             ),
           ),
         ],
-      ),
     );
   }
 
