@@ -28,14 +28,20 @@ enum ReferenceTopic {
 }
 
 class Reference {
-  const Reference(this.topic, this.confidence, this._french, this._english, this.source);
+  const Reference(this.topic, this.confidence, this._french, this._english, this._source);
 
   final ReferenceTopic topic;
   final Confidence confidence;
   final String _french, _english;
 
   /// Auteurs, revue, année et identifiant permanent.
-  final String source;
+  final String _source;
+
+  String get source => _source
+      .replaceAll('{meta}', tr('méta-analyse', 'meta-analysis'))
+      .replaceAll('{etudes}', tr('études', 'studies'))
+      .replaceAll('{hommes}', tr('hommes entraînés', 'trained men'))
+      .replaceAll('{debutants}', tr('hommes non entraînés', 'untrained men'));
 
   String get claim => tr(_french, _english);
 
@@ -48,11 +54,11 @@ class Reference {
     Reference(_r, Confidence.measured,
         'Après des séries menées à l’échec, il faut au moins 48 h. À 72 h, la force est revenue : c’est notre durée de base.',
         'After sets to failure, you need at least 48 hours. By 72 hours strength is back, so that’s our starting point.',
-        'Goulart et al., Eur J Sport Sci, 2021. doi.org/10.1080/17461391.2020.1789227'),
+        'Goulart et al., 14 {hommes}, Eur J Sport Sci, 2021. doi.org/10.1080/17461391.2020.1789227'),
     Reference(_r, Confidence.measured,
         'S’arrêter avant l’échec accélère la récupération : l’écart est net entre 24 et 48 h après la séance.',
         'Stopping short of failure speeds up recovery, with a clear difference 24 to 48 hours after the workout.',
-        'Morán-Navarro et al., Eur J Appl Physiol, 2017. doi.org/10.1007/s00421-017-3725-7'),
+        'Morán-Navarro et al., 10 {hommes}, Eur J Appl Physiol, 2017. doi.org/10.1007/s00421-017-3725-7'),
     Reference(_r, Confidence.measured,
         'À l’échec, les séries longues fatiguent plus longtemps que les séries courtes.',
         'When taken to failure, high-rep sets cause longer-lasting fatigue than low-rep sets.',
@@ -60,11 +66,11 @@ class Reference {
     Reference(_r, Confidence.mixed,
         'Un petit muscle ne récupère pas plus vite. Chez des débutants, les bras récupèrent même moins vite que les cuisses. Nous comptons donc la même durée partout.',
         'Small muscles don’t recover faster. In beginners, arms even recover more slowly than thighs. So we use the same time for every muscle.',
-        'Chen et al., 2019. pubmed.ncbi.nlm.nih.gov/30663816'),
+        'Chen et al., 15 {debutants}, 2019. pubmed.ncbi.nlm.nih.gov/30663816'),
     Reference(_r, Confidence.measured,
-        'L’âge n’allonge pas la récupération : il n’entre plus dans le calcul.',
-        'Age doesn’t slow recovery, so it’s no longer part of the calculation.',
-        'Fernandes et al., méta-analyse / meta-analysis, 36 études / studies, J Aging Phys Act, 2025. doi.org/10.1123/japa.2024-0165'),
+        'En moyenne, l’âge n’aggrave pas les dommages musculaires : il n’entre plus dans le calcul.',
+        'On average, age doesn’t make muscle damage worse, so it’s no longer part of the calculation.',
+        'Fernandes et al., {meta}, 36 {etudes}, J Aging Phys Act, 2025. doi.org/10.1123/japa.2024-0165'),
     Reference(_r, Confidence.mixed,
         'Entre femmes et hommes, les écarts sont faibles et se contredisent : le sexe n’entre plus dans le calcul.',
         'Differences between women and men are small and inconsistent, so sex is no longer part of the calculation.',
@@ -76,7 +82,7 @@ class Reference {
     Reference(_r, Confidence.measured,
         'Quand on manque de sommeil, la performance baisse surtout l’après-midi et le soir.',
         'When you’re short on sleep, performance drops mostly in the afternoon and evening.',
-        'Craven et al., méta-analyse / meta-analysis, Sports Med, 2022. doi.org/10.1007/s40279-022-01706-y'),
+        'Craven et al., {meta}, Sports Med, 2022. doi.org/10.1007/s40279-022-01706-y'),
     Reference(_r, Confidence.measured,
         'Sans entraînement, la force tient jusqu’à 3 semaines environ, puis baisse.',
         'Without training, strength holds for about 3 weeks, then drops.',
@@ -89,7 +95,7 @@ class Reference {
     Reference(_n, Confidence.measured,
         'Au-delà de 1,6 g de protéines par kilo et par jour, le gain de muscle n’augmente plus en moyenne.',
         'Beyond 1.6 g of protein per kg per day (0.73 g per lb), muscle gain stops increasing on average.',
-        'Morton et al., méta-analyse / meta-analysis, 49 études / studies, Br J Sports Med, 2018. doi.org/10.1136/bjsports-2017-097608'),
+        'Morton et al., {meta}, 49 {etudes}, Br J Sports Med, 2018. doi.org/10.1136/bjsports-2017-097608'),
     Reference(_n, Confidence.mixed,
         'Un gros surplus de calories fait surtout prendre du gras. Nous visons 8 %.',
         'A large calorie surplus mostly adds fat. We aim for 8%.',
@@ -114,11 +120,11 @@ class Reference {
     Reference(_s, Confidence.mixed,
         'Citrulline : un effet réel, mais petit, sur la force et la puissance.',
         'Citrulline: a real but small effect on strength and power.',
-        'Trexler et al., méta-analyse / meta-analysis, Sports Med, 2019. doi.org/10.1007/s40279-019-01091-z'),
+        'Trexler et al., {meta}, Sports Med, 2019. doi.org/10.1007/s40279-019-01091-z'),
     Reference(_s, Confidence.measured,
         'Vitamine D : pas d’effet démontré sur la force maximale des sportifs.',
         'Vitamin D: no proven effect on maximal strength in athletes.',
-        'Méta-analyse / meta-analysis, 11 études / studies, Front Nutr, 2023. doi.org/10.3389/fnut.2023.1163313'),
+        '{meta}, 11 {etudes}, Front Nutr, 2023. doi.org/10.3389/fnut.2023.1163313'),
     Reference(_s, Confidence.mixed,
         'Oméga-3 : au-delà de 1 g par jour, un trouble du rythme cardiaque plus fréquent dans les essais. À discuter avec un médecin en cas de maladie du cœur.',
         'Omega-3: above 1 g a day, trials found more cases of irregular heartbeat. Ask a doctor if you have heart disease.',
@@ -134,7 +140,7 @@ class Reference {
     Reference(_s, Confidence.mixed,
         'Ashwagandha : déconseillée par l’Anses aux femmes enceintes ou allaitantes, aux mineurs et en cas de trouble hormonal, du foie ou du cœur.',
         'Ashwagandha: France’s health agency advises against it if you’re pregnant, breastfeeding, or under 18, or have a hormonal, liver, or heart condition.',
-        'Anses, 2024, saisine 2021-SA-0077'),
+        'Anses, 2024, 2021-SA-0077'),
   ];
 
   static Iterable<Reference> on(ReferenceTopic topic) =>

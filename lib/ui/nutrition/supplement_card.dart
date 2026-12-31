@@ -279,7 +279,8 @@ class SupplementPicker extends ConsumerWidget {
                   Text(tr('Dose', 'Dose'), style: Theme.of(context).textTheme.labelSmall),
                   const SizedBox(width: Insets.sm),
                   SizedBox(
-                    width: 70,
+                    // Assez large pour « 1000 mg » : une dose tronquée se lit faux.
+                    width: 100,
                     child: TextFormField(
                       initialValue: mine.dose.toStringAsFixed(
                           mine.dose % 1 == 0 ? 0 : 1),
