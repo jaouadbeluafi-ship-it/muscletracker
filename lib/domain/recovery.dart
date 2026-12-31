@@ -90,6 +90,26 @@ abstract final class RecoveryPalette {
     _Stop(1.00, 61, 123, 255), // bleu franc
   ];
 
+  /// Variante pour daltoniens, activée dans les réglages. La clarté y change
+  /// autant que la teinte : rouge sombre, orange, turquoise clair, bleu
+  /// profond. L'écart le plus faible entre deux états double en vision
+  /// deutéranope par rapport à la palette courante.
+  static bool colorBlindSafe = false;
+
+  static const List<_Stop> _safeRecovery = [
+    _Stop(0.00, 140, 12, 60), // rouge sombre
+    _Stop(0.18, 158, 22, 56),
+    _Stop(0.50, 232, 120, 20), // orange
+    _Stop(0.80, 246, 176, 60), // ambre
+    _Stop(1.00, 120, 232, 205), // turquoise clair
+  ];
+
+  static const List<_Stop> _safeNeglect = [
+    _Stop(0.00, 120, 232, 205),
+    _Stop(0.50, 74, 151, 212),
+    _Stop(1.00, 28, 70, 215), // bleu profond
+  ];
+
   static Color _interpolate(List<_Stop> stops, double value) {
     final v = value.clamp(0.0, 1.0);
 
@@ -112,7 +132,9 @@ abstract final class RecoveryPalette {
   /// Couleur d'un muscle. [neglect] prend le pas dès qu'il dépasse zéro,
   /// puisqu'un muscle délaissé est par construction déjà récupéré.
   static Color color({required double progress, required double neglect}) =>
-      neglect > 0 ? _interpolate(_neglect, neglect) : _interpolate(_recovery, progress);
+      neglect > 0
+          ? _interpolate(colorBlindSafe ? _safeNeglect : _neglect, neglect)
+          : _interpolate(colorBlindSafe ? _safeRecovery : _recovery, progress);
 
   static Color forStatus(MuscleStatus status) =>
       color(progress: status.progress, neglect: status.neglect);

@@ -17,6 +17,7 @@ import '../../domain/nutrition.dart';
 import '../../domain/recovery.dart';
 import '../../domain/user_profile.dart';
 import '../../state/app_state.dart';
+import '../body/color_guide.dart';
 import 'privacy_page.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -47,6 +48,8 @@ class SettingsPage extends ConsumerWidget {
             _trainingSection(context, settings, apply),
             const SizedBox(height: Insets.lg),
             _trackingSection(context, settings, apply),
+            const SizedBox(height: Insets.lg),
+            _colorSection(context),
             const SizedBox(height: Insets.lg),
             _languageSection(settings, apply),
             const SizedBox(height: Insets.lg),
@@ -306,6 +309,21 @@ class SettingsPage extends ConsumerWidget {
             onChanged: (v) => apply(settings.copyWith(dietGoal: v)),
           ),
           _Note(settings.dietGoal.description),
+        ],
+      );
+
+  // -- Couleurs -------------------------------------------------------------
+
+  Widget _colorSection(BuildContext context) => _Card(
+        title: tr('Couleurs du corps', 'Body colors'),
+        children: [
+          const ContrastSwitch(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('Ce que disent les couleurs', 'What the colors mean')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => showColorGuide(context),
+          ),
         ],
       );
 

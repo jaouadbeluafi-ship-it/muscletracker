@@ -83,6 +83,7 @@ class Settings {
     this.tracksTrainingType = false,
     this.dietGoal = DietGoal.bulk,
     this.tracksSupplements = true,
+    this.colorBlindSafe = false,
     this.language = AppLanguage.auto,
     this.units = UnitSystem.auto,
   });
@@ -106,6 +107,7 @@ class Settings {
 
   /// Affiche la carte de suivi des compléments sur l'accueil.
   final bool tracksSupplements;
+  final bool colorBlindSafe;
 
   final AppLanguage language;
   final UnitSystem units;
@@ -151,6 +153,7 @@ class Settings {
     bool? tracksTrainingType,
     DietGoal? dietGoal,
     bool? tracksSupplements,
+    bool? colorBlindSafe,
     AppLanguage? language,
     UnitSystem? units,
   }) =>
@@ -168,6 +171,7 @@ class Settings {
         tracksTrainingType: tracksTrainingType ?? this.tracksTrainingType,
         dietGoal: dietGoal ?? this.dietGoal,
         tracksSupplements: tracksSupplements ?? this.tracksSupplements,
+        colorBlindSafe: colorBlindSafe ?? this.colorBlindSafe,
         language: language ?? this.language,
         units: units ?? this.units,
       );
@@ -237,6 +241,7 @@ class CardioStore extends StateNotifier<List<CardioEntry>> {
 class SettingsStore extends StateNotifier<Settings> {
   SettingsStore(this._persistence) : super(_persistence.snapshot.settings) {
     L10n.apply(state.language, state.units);
+    RecoveryPalette.colorBlindSafe = state.colorBlindSafe;
   }
 
   final Persistence _persistence;
@@ -244,6 +249,7 @@ class SettingsStore extends StateNotifier<Settings> {
   void update(Settings next) {
     // Avant de prévenir les écrans : ils se reconstruisent dans la foulée.
     L10n.apply(next.language, next.units);
+    RecoveryPalette.colorBlindSafe = next.colorBlindSafe;
     state = next;
     _persistence.update((s) => s.copyWith(settings: next));
   }

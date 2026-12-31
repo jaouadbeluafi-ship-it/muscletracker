@@ -92,6 +92,7 @@ class AppSnapshot {
           'tracksTrainingType': settings.tracksTrainingType,
           'dietGoal': settings.dietGoal.id,
           'tracksSupplements': settings.tracksSupplements,
+          'colorBlindSafe': settings.colorBlindSafe,
           'language': settings.language.id,
           'units': settings.units.id,
           'profile': {
@@ -171,6 +172,7 @@ class AppSnapshot {
       tracksTrainingType: s['tracksTrainingType'] as bool? ?? fallback.tracksTrainingType,
       dietGoal: DietGoal.fromId(s['dietGoal'] as String?),
       tracksSupplements: s['tracksSupplements'] as bool? ?? fallback.tracksSupplements,
+      colorBlindSafe: s['colorBlindSafe'] as bool? ?? fallback.colorBlindSafe,
       language: AppLanguage.fromId(s['language'] as String?),
       units: UnitSystem.fromId(s['units'] as String?),
       profile: UserProfile(

@@ -21,6 +21,7 @@ import '../../state/app_state.dart';
 import '../history/session_sheet.dart';
 import '../muscle/muscle_detail_sheet.dart';
 import '../settings/settings_page.dart';
+import 'color_guide.dart';
 import 'ready_names.dart';
 import 'time_ribbon.dart';
 
@@ -60,7 +61,11 @@ class _BodyPageState extends ConsumerState<BodyPage> {
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 180),
                     child: _picked.isEmpty
-                        ? _timePanel(now, hours)
+                        ? ref.watch(sessionsProvider).isEmpty
+                            ? _panel(
+                                key: const ValueKey('couleurs'),
+                                child: const ColorKey())
+                            : _timePanel(now, hours)
                         : _sessionPanel(),
                   ),
                 ),
@@ -151,7 +156,11 @@ class _BodyPageState extends ConsumerState<BodyPage> {
             child: Semantics(
               liveRegion: true,
               child: InkWell(
-                onTap: last == null ? null : () => _openDetails(last.muscle),
+                onTap: last != null
+                    ? () => _openDetails(last.muscle)
+                    : projected
+                        ? null
+                        : () => showColorGuide(context),
                 borderRadius: BorderRadius.circular(12),
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -169,10 +178,23 @@ class _BodyPageState extends ConsumerState<BodyPage> {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(title,
-                          maxLines: 1,
-                          style: text.headlineSmall?.copyWith(
-                              color: projected ? Colors.white : null)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(title,
+                              maxLines: 1,
+                              style: text.headlineSmall?.copyWith(
+                                  color: projected ? Colors.white : null)),
+                          if (last == null && !projected) ...[
+                            const SizedBox(width: 6),
+                            Icon(Icons.info_outline_rounded,
+                                size: 19,
+                                color: Palette.muted,
+                                semanticLabel: tr('Ce que disent les couleurs',
+                                    'What the colors mean')),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
