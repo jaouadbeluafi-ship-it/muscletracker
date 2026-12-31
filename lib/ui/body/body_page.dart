@@ -509,7 +509,9 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               Expanded(
                 child: FilledButton(
                   onPressed: _save,
-                  child: Text(tr('Enregistrer la séance', 'Log workout')),
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(tr('Enregistrer la séance', 'Log workout'))),
                 ),
               ),
               const SizedBox(width: Insets.sm),
