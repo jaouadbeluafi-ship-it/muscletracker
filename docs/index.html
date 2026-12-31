@@ -44,7 +44,38 @@
     window.addEventListener('flutter-first-frame', function () {
       var boot = document.getElementById('boot');
       if (boot) boot.remove();
+      keepOffline().catch(function () {});
     });
+
+    // Garde l'application sur le telephone, une fois l'ecran affiche pour ne
+    // pas ralentir l'ouverture. Une nouvelle version se telecharge ici et
+    // sert a l'ouverture suivante.
+    async function keepOffline() {
+      if (!('serviceWorker' in navigator)) return;
+      // Demande au navigateur de ne pas purger les donnees de l'application.
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(function () {});
+      }
+      const registration =
+          await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      const activate = function (worker) {
+        if (!worker) return;
+        const go = function () {
+          if (worker.state === 'installed') worker.postMessage({ type: 'activate' });
+        };
+        worker.addEventListener('statechange', go);
+        go();
+      };
+      registration.addEventListener('updatefound', function () {
+        activate(registration.installing);
+      });
+      activate(registration.installing);
+      activate(registration.waiting);
+
+      const urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+      const ready = await navigator.serviceWorker.ready;
+      ready.active.postMessage({ type: 'engine', urls: urls });
+    }
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
