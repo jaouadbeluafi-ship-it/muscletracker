@@ -116,7 +116,8 @@ class _PlatePageState extends ConsumerState<PlatePage> {
             _foods(plan),
           ],
           const SizedBox(height: Insets.md),
-          const SupplementCard(),
+          // Dosages établis chez l'adulte.
+          if (!NutritionCalculator.isMinor(settings.profile)) const SupplementCard(),
           if (plan != null) ...[
             const SizedBox(height: Insets.md),
             Padding(
