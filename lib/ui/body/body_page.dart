@@ -77,6 +77,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
     final text = Theme.of(context).textTheme;
     final last = _picked.isEmpty ? null : statuses[_picked.last];
     final ready = statuses.values.where((s) => s.progress >= 1).length;
+    final projected = last == null && hours > 0;
 
     final title = last?.muscle.displayName ??
         (ready > 1
@@ -113,10 +114,23 @@ class _BodyPageState extends ConsumerState<BodyPage> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodySmall),
+                            // Même habit que la bulle du curseur : ce corps
+                            // est celui de plus tard, pas de maintenant.
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: projected ? 8 : 0),
+                              decoration: BoxDecoration(
+                                color: projected ? Palette.ink : null,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: projected
+                                      ? text.bodySmall
+                                          ?.copyWith(color: Colors.white)
+                                      : text.bodySmall),
+                            ),
                           ),
                           if (last != null) ...[
                             const SizedBox(width: 4),
@@ -373,53 +387,26 @@ class _BodyPageState extends ConsumerState<BodyPage> {
   // -- Panneaux du bas ------------------------------------------------------
 
   Widget _timePanel(DateTime now, int hours) {
-    final text = Theme.of(context).textTheme;
     final waiting = ref
         .watch(statusesProvider)
         .values
         .where((s) => s.progress < 1 && s.readyDate != null)
         .toList()
       ..sort((a, b) => a.readyDate!.compareTo(b.readyDate!));
-    final following = waiting.isEmpty ? null : waiting.first;
 
     return _panel(
       key: const ValueKey('heure'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: 28,
-            child: Row(
-              children: [
-                Expanded(
-                    child: Text(tr('Quand y allez-vous ?', 'When’s your workout?'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.labelLarge)),
-                if (hours > 0)
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: Palette.ink,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      minimumSize: const Size(48, 28),
-                      textStyle: text.labelMedium?.copyWith(
-                          fontSize: 14, decoration: TextDecoration.underline),
-                    ),
-                    onPressed: () =>
-                        ref.read(previewHoursProvider.notifier).state = 0,
-                    child: Text(tr('Maintenant', 'Now')),
-                  )
-                else if (following != null)
-                  Text(
-                      tr('Ensuite : ${following.muscle.shortName.toLowerCase()}', 'Next: ${following.muscle.shortName.toLowerCase()}'),
-                      style: text.bodySmall),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
           TimeRibbon(
             now: now,
             hours: hours,
+            ready: ref
+                .watch(previewStatusesProvider)
+                .values
+                .where((s) => s.progress >= 1)
+                .length,
             marks: [
               for (final s in waiting)
                 if (s.readyDate!.difference(now).inMinutes / 60 case final h
