@@ -261,6 +261,10 @@ class _BodyPageState extends ConsumerState<BodyPage> {
               bottom: Insets.sm,
               child: _suggestion(suggestions.first.muscles),
             ),
+          // À la place exacte de « Conseil » : un second appui au même
+          // endroit défait le premier.
+          if (_picked.isNotEmpty)
+            Positioned(left: 0, bottom: Insets.sm, child: _clear()),
         ],
       );
     });
@@ -290,7 +294,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
     // Le coin bas droit appartient au cardio, le coin bas gauche au conseil.
     final settings = ref.watch(settingsProvider);
     final floors = [
-      area.height - height - (settings.showsWorkoutSuggestions ? 60 : 0),
+      area.height - height - (settings.showsWorkoutSuggestions || _picked.isNotEmpty ? 60 : 0),
       area.height -
           height -
           (settings.tracksCardio ? 58 + 38 * math.min(settings.cardioWeeklyGoal, 3) : 0),
@@ -415,6 +419,25 @@ class _BodyPageState extends ConsumerState<BodyPage> {
           });
         },
         child: Text(tr('Conseil', 'Suggested')),
+      );
+
+  /// Retire toute la sélection en un appui, qu'elle vienne du conseil ou du
+  /// doigt.
+  Widget _clear() => TextButton.icon(
+        style: TextButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: Palette.ink,
+          minimumSize: const Size(48, 44),
+          padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+          shape: const StadiumBorder(),
+          textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 14),
+        ),
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          setState(_picked.clear);
+        },
+        icon: const Icon(Icons.close_rounded, size: 18),
+        label: Text(tr('Annuler', 'Cancel')),
       );
 
   // -- Panneaux du bas ------------------------------------------------------
