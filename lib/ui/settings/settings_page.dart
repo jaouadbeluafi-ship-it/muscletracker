@@ -209,7 +209,9 @@ class SettingsPage extends ConsumerWidget {
             )),
           ),
           _Slider(
-            label: tr('Seuil vert', 'Green: ready after'),
+            label: settings.colorBlindSafe
+                ? tr('Seuil bleu clair', 'Light blue: ready after')
+                : tr('Seuil vert', 'Green: ready after'),
             readout: tr('plus de ${settings.readyHours.round()} h', 'over ${settings.readyHours.round()} h'),
             color: RecoveryState.ready.color,
             value: settings.readyHours,
@@ -524,8 +526,8 @@ class RecoveryModelPage extends ConsumerWidget {
             _Card(
               title: tr('Effet sur vos seuils', 'Effect on your times'),
               children: [
-                _Readout(label: tr('Seuil rouge', 'Rest for'), value: '${t.fatiguedHours.round()} h'),
-                _Readout(label: tr('Seuil vert', 'Ready after'), value: '${t.readyHours.round()} h'),
+                _Readout(label: tr('Repos pendant', 'Rest for'), value: '${t.fatiguedHours.round()} h'),
+                _Readout(label: tr('Prêt après', 'Ready after'), value: '${t.readyHours.round()} h'),
               ],
             ),
             const SizedBox(height: Insets.lg),

@@ -110,8 +110,8 @@ class ContrastSwitch extends ConsumerWidget {
       title: Text(tr('Couleurs pour daltoniens', 'Color-blind friendly colors'),
           style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
       subtitle: Text(
-          tr('Pour mieux séparer le rouge et le vert.',
-              'Makes red and green easier to tell apart.'),
+          tr('Le vert devient bleu clair, plus facile à distinguer du rouge.',
+              'Green becomes light blue, easier to tell from red.'),
           style: text.bodySmall),
     );
   }

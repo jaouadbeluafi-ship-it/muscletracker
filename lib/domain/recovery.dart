@@ -91,9 +91,10 @@ abstract final class RecoveryPalette {
   ];
 
   /// Variante pour daltoniens, activée dans les réglages. La clarté y change
-  /// autant que la teinte : rouge sombre, orange, turquoise clair, bleu
-  /// profond. L'écart le plus faible entre deux états double en vision
-  /// deutéranope par rapport à la palette courante.
+  /// autant que la teinte : rouge sombre, orange, bleu clair, bleu nuit.
+  ///
+  /// Pas de vert ni de turquoise : ils paraissent gris à un daltonien, et un
+  /// muscle prêt se confondait alors avec le corps non coloré.
   static bool colorBlindSafe = false;
 
   static const List<_Stop> _safeRecovery = [
@@ -101,13 +102,14 @@ abstract final class RecoveryPalette {
     _Stop(0.18, 158, 22, 56),
     _Stop(0.50, 232, 120, 20), // orange
     _Stop(0.80, 246, 176, 60), // ambre
-    _Stop(1.00, 120, 232, 205), // turquoise clair
+    // Passage net : entre l'ambre et le bleu, un dégradé passerait par le gris.
+    _Stop(0.985, 250, 198, 84),
+    _Stop(1.00, 75, 185, 250), // bleu clair
   ];
 
   static const List<_Stop> _safeNeglect = [
-    _Stop(0.00, 120, 232, 205),
-    _Stop(0.50, 74, 151, 212),
-    _Stop(1.00, 28, 70, 215), // bleu profond
+    _Stop(0.00, 75, 185, 250),
+    _Stop(1.00, 30, 50, 170), // bleu nuit
   ];
 
   static Color _interpolate(List<_Stop> stops, double value) {
