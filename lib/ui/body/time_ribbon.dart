@@ -95,7 +95,7 @@ class _TimeRibbonState extends State<TimeRibbon> {
                       fit: BoxFit.scaleDown,
                       child: Text(
                           tr('Voir ce qui sera prêt plus tard',
-                              'See what’ll be ready later'),
+                              'See what’s ready later'),
                           maxLines: 1,
                           style: text.labelLarge),
                     ),
