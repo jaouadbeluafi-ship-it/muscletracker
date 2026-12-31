@@ -13,8 +13,8 @@
 ///   • faible  — données préliminaires, contradictoires, ou bénéfice nul dès
 ///               lors que l'alimentation couvre déjà le besoin (BCAA).
 ///
-/// Les doses sont les plages usuellement retenues dans la littérature
-/// sportive. Ce n'est pas un avis médical : en cas de traitement, de
+/// Le niveau porte sur la force et le muscle, pas sur la santé en général.
+/// Doses et limites : voir `reference.dart`. Ce n'est pas un avis médical : en cas de traitement, de
 /// pathologie rénale ou hépatique, ou de grossesse, l'avis d'un professionnel
 /// de santé prime sur toute supplémentation.
 /// ───────────────────────────────────────────────────────────────────────────
@@ -44,6 +44,7 @@ class Supplement {
     required this.evidence,
     required this.frenchDescription,
     required this.englishDescription,
+    this.dailyLimit,
   }) : _unit = unit;
 
   final String id;
@@ -60,6 +61,12 @@ class Supplement {
   final double defaultDose;
   final int defaultPerDay;
   final EvidenceLevel evidence;
+
+  /// Limite de sécurité ou dose maximale étudiée, par jour ; nulle si aucune
+  /// valeur de référence n'est établie.
+  final double? dailyLimit;
+
+  bool exceeds(double perDay) => dailyLimit != null && perDay > dailyLimit!;
   final String frenchDescription;
   final String englishDescription;
 
@@ -67,109 +74,82 @@ class Supplement {
 
   static const List<Supplement> catalog = [
     Supplement(
-      id: 'creatine', french: 'Créatine monohydrate', unit: 'g',
+      id: 'creatine', french: 'Créatine monohydrate', englishName: 'Creatine monohydrate', unit: 'g',
       defaultDose: 4, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      frenchDescription: 'Le complément le mieux documenté pour la force et la masse. '
-          "L'effet vient de la saturation musculaire : c'est la régularité qui "
-          "compte, pas l'horaire.",
-      englishName: 'Creatine monohydrate',
-      englishDescription: 'The best-studied supplement for strength and size. It works by saturating your muscles over time, so taking it every day matters more than when you take it.',
+      frenchDescription: 'Le complément le mieux documenté pour la force : 3 à 5 g par jour. La régularité compte, pas l’horaire. Avis médical en cas de maladie des reins.',
+      englishDescription: 'The best-studied supplement for strength: 3 to 5 g a day. Taking it every day matters, not when you take it. Ask a doctor first if you have kidney disease.',
     ),
     Supplement(
-      id: 'whey', french: 'Protéine en poudre', unit: 'g',
+      id: 'whey', french: 'Protéine en poudre', englishName: 'Protein powder', unit: 'g',
       defaultDose: 30, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      frenchDescription: "Utile seulement si l'apport alimentaire ne suffit pas à "
-          "atteindre la cible quotidienne. Ce n'est pas un produit magique, "
-          'c\'est de la nourriture pratique.',
-      englishName: 'Protein powder',
-      englishDescription: 'Only worth it if food alone doesn’t get you to your daily target. It’s not magic, just convenient food.',
+      frenchDescription: 'Utile seulement si vos repas n’atteignent pas la cible du jour. C’est de la nourriture pratique, rien de plus.',
+      englishDescription: 'Only worth it if food doesn’t get you to your daily target. It’s convenient food, nothing more.',
     ),
     Supplement(
-      id: 'caffeine', french: 'Caféine', unit: 'mg',
-      defaultDose: 200, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      frenchDescription: "3 à 6 mg par kilo, 45 à 60 min avant l'effort. Améliore la "
-          "performance et réduit la perception de l'effort. À éviter en fin de journée.",
-      englishName: 'Caffeine',
-      englishDescription: 'Take 3 to 6 mg per kg (1.4 to 2.7 mg per lb), 45 to 60 minutes before training. It improves performance and makes effort feel easier. Avoid it late in the day.',
+      id: 'caffeine', french: 'Caféine', englishName: 'Caffeine', unit: 'mg',
+      defaultDose: 200, defaultPerDay: 1, evidence: EvidenceLevel.strong, dailyLimit: 400,
+      frenchDescription: 'Environ 3 mg par kilo, 45 à 60 min avant. Pas plus de 200 mg en une fois ni 400 mg par jour, café compris. Dès 100 mg, elle peut gêner le sommeil : à éviter avant de dormir, même de jour.',
+      englishDescription: 'About 3 mg per kg (1.4 mg per lb), 45 to 60 minutes before. No more than 200 mg at once or 400 mg a day, coffee included. As little as 100 mg can disturb sleep, so skip it before bed, even in the daytime.',
     ),
     Supplement(
-      id: 'vitd', french: 'Vitamine D3', unit: 'UI',
-      defaultDose: 1500, defaultPerDay: 1, evidence: EvidenceLevel.strong,
-      frenchDescription: "Carence fréquente d'octobre à avril sous nos latitudes. Un "
-          'dosage sanguin vaut mieux qu\'une supplémentation à l\'aveugle.',
-      englishName: 'Vitamin D3',
-      englishDescription: 'Many people run low in fall and winter. A blood test is better than supplementing blindly.',
+      id: 'vitd', french: 'Vitamine D3', englishName: 'Vitamin D3', unit: 'UI',
+      defaultDose: 1000, defaultPerDay: 1, evidence: EvidenceLevel.weak, dailyLimit: 4000,
+      frenchDescription: 'Utile en cas de manque, à vérifier par une prise de sang. Pas d’effet démontré sur la force.',
+      englishDescription: 'Useful if you’re low, which a blood test can tell you. No proven effect on strength.',
     ),
     Supplement(
-      id: 'omega3', french: 'Oméga-3 (EPA+DHA)', unit: 'mg',
-      defaultDose: 1500, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      frenchDescription: 'Bénéfices cardiovasculaires établis ; effet sur la '
-          'récupération musculaire plus discuté.',
-      englishName: 'Omega-3 (EPA+DHA)',
-      englishDescription: 'Well-established heart benefits. The effect on muscle recovery is less clear.',
+      id: 'omega3', french: 'Oméga-3 (EPA+DHA)', englishName: 'Omega-3 (EPA+DHA)', unit: 'mg',
+      defaultDose: 1000, defaultPerDay: 1, evidence: EvidenceLevel.weak,
+      frenchDescription: 'Effet incertain sur la récupération. À forte dose, demandez un avis médical en cas de maladie du cœur.',
+      englishDescription: 'Unclear effect on recovery. At high doses, ask a doctor first if you have heart disease.',
     ),
     Supplement(
-      id: 'beta', french: 'Bêta-alanine', unit: 'g',
-      defaultDose: 4, defaultPerDay: 2, evidence: EvidenceLevel.moderate,
-      frenchDescription: 'Agit sur les efforts de 1 à 4 minutes. Saturation '
-          'progressive sur plusieurs semaines. Picotements fréquents et sans gravité.',
-      englishName: 'Beta-alanine',
-      englishDescription: 'Helps with efforts lasting 1 to 4 minutes. It takes a few weeks to build up. Tingling is common and harmless.',
+      id: 'beta', french: 'Bêta-alanine', englishName: 'Beta-alanine', unit: 'g',
+      defaultDose: 1.6, defaultPerDay: 3, evidence: EvidenceLevel.moderate, dailyLimit: 6,
+      frenchDescription: 'Pour les efforts de 1 à 4 minutes : 4 à 6 g par jour en petites prises, au moins 4 semaines. Les picotements sont fréquents et sans gravité connue.',
+      englishDescription: 'For efforts lasting 1 to 4 minutes: 4 to 6 g a day in small doses, for at least 4 weeks. Tingling is common, with no known harm.',
     ),
     Supplement(
-      id: 'citrulline', french: 'Citrulline malate', unit: 'g',
-      defaultDose: 7, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      frenchDescription: "Pris 60 min avant l'effort. Effet modeste sur le volume de travail.",
-      englishName: 'Citrulline malate',
-      englishDescription: 'Take it 60 minutes before training. It may help you do slightly more total work.',
+      id: 'citrulline', french: 'Citrulline malate', englishName: 'Citrulline malate', unit: 'g',
+      defaultDose: 8, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
+      frenchDescription: '8 g une heure avant. L’effet sur la performance est réel, mais petit.',
+      englishDescription: '8 g an hour before training. The effect on performance is real but small.',
     ),
     Supplement(
-      id: 'magnesium', french: 'Magnésium', unit: 'mg',
-      defaultDose: 350, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      frenchDescription: "Intéressant en cas d'apport alimentaire faible ou de sudation "
-          'importante. Forme bisglycinate mieux tolérée.',
-      englishName: 'Magnesium',
-      englishDescription: 'Worth considering if you don’t get much from food or you sweat a lot. The bisglycinate form is easier on the stomach.',
+      id: 'magnesium', french: 'Magnésium', englishName: 'Magnesium', unit: 'mg',
+      defaultDose: 200, defaultPerDay: 1, evidence: EvidenceLevel.weak, dailyLimit: 250,
+      frenchDescription: 'Utile surtout si votre alimentation en manque. En complément, pas plus de 250 mg par jour : au-delà, risque de diarrhée.',
+      englishDescription: 'Mostly useful if your diet is low in it. Keep supplements to 250 mg a day: more can cause diarrhea.',
     ),
     Supplement(
-      id: 'zinc', french: 'Zinc', unit: 'mg',
-      defaultDose: 12, defaultPerDay: 1, evidence: EvidenceLevel.moderate,
-      frenchDescription: 'Utile en cas de carence. Au-delà, aucun bénéfice démontré et '
-          "un excès nuit à l'absorption du cuivre.",
-      englishName: 'Zinc',
-      englishDescription: 'Useful if you’re deficient. Beyond that there’s no proven benefit, and too much interferes with copper absorption.',
+      id: 'zinc', french: 'Zinc', englishName: 'Zinc', unit: 'mg',
+      defaultDose: 10, defaultPerDay: 1, evidence: EvidenceLevel.weak, dailyLimit: 25,
+      frenchDescription: 'Utile seulement en cas de manque. Pas plus de 25 mg par jour, alimentation comprise.',
+      englishDescription: 'Only useful if you’re low. No more than 25 mg a day, food included.',
     ),
     Supplement(
-      id: 'multi', french: 'Multivitamines', unit: 'dose',
+      id: 'multi', french: 'Multivitamines', englishName: 'Multivitamin', unit: 'dose',
       defaultDose: 1, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      frenchDescription: "Filet de sécurité si l'alimentation est irrégulière. Ne "
-          'compense pas une mauvaise alimentation.',
-      englishName: 'Multivitamin',
-      englishDescription: 'A safety net if you eat irregularly. It won’t make up for a poor diet.',
+      frenchDescription: 'Une sécurité si vous mangez irrégulièrement. Ne remplace pas une bonne alimentation.',
+      englishDescription: 'A safety net if you eat irregularly. It won’t replace a good diet.',
     ),
     Supplement(
-      id: 'collagen', french: 'Collagène + vitamine C', unit: 'g',
+      id: 'collagen', french: 'Collagène + vitamine C', englishName: 'Collagen + vitamin C', unit: 'g',
       defaultDose: 15, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      frenchDescription: "Pistes sur les tendons et articulations, 30 à 60 min avant "
-          "l'effort. Preuves encore limitées.",
-      englishName: 'Collagen + vitamin C',
-      englishDescription: 'May help tendons and joints when taken 30 to 60 minutes before training. Evidence is still limited.',
+      frenchDescription: 'Des pistes pour les tendons, avec 30 à 60 min d’avance sur la séance. Preuves encore fragiles.',
+      englishDescription: 'Early signs of benefit for tendons when taken 30 to 60 minutes before training. Evidence is still thin.',
     ),
     Supplement(
-      id: 'ashwagandha', french: 'Ashwagandha', unit: 'mg',
-      defaultDose: 600, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      frenchDescription: 'Signaux sur le stress et le sommeil. Données sur la '
-          'performance peu convaincantes.',
-      englishName: 'Ashwagandha',
-      englishDescription: 'Some promising signs for stress and sleep. The evidence for performance isn’t convincing.',
+      id: 'ashwagandha', french: 'Ashwagandha', englishName: 'Ashwagandha', unit: 'mg',
+      defaultDose: 300, defaultPerDay: 1, evidence: EvidenceLevel.weak,
+      frenchDescription: 'Déconseillée par l’Anses en cas de grossesse, d’allaitement, avant 18 ans, ou de trouble de la thyroïde, du foie ou du cœur. Peut endormir : prudence avant de conduire ou à un poste de sécurité.',
+      englishDescription: 'France’s health agency advises against it if you’re pregnant, breastfeeding, or under 18, or have a thyroid, liver, or heart condition. It can cause drowsiness, so be careful before driving or safety-critical work.',
     ),
     Supplement(
-      id: 'bcaa', french: 'BCAA / EAA', unit: 'g',
+      id: 'bcaa', french: 'BCAA / EAA', englishName: 'BCAA / EAA', unit: 'g',
       defaultDose: 10, defaultPerDay: 1, evidence: EvidenceLevel.weak,
-      frenchDescription: "Sans intérêt démontré si l'apport total en protéines est déjà "
-          'atteint. Les acides aminés sont déjà dans la whey et la viande.',
-      englishName: 'BCAA / EAA',
-      englishDescription: 'No proven benefit if you already hit your protein target. Whey and meat already contain these amino acids.',
+      frenchDescription: 'Inutile si vous atteignez déjà votre cible de protéines : la viande, les œufs et la whey en contiennent.',
+      englishDescription: 'Pointless if you already hit your protein target: meat, eggs, and whey contain them.',
     ),
   ];
 

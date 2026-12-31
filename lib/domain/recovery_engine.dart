@@ -19,20 +19,9 @@ abstract interface class TrainedSession {
 class RecoveryEngine {
   const RecoveryEngine({
     this.thresholds = RecoveryThresholds.initial,
-    this.usesPerMuscleFactors = true,
   });
 
   final RecoveryThresholds thresholds;
-
-  /// Si vrai, les seuils sont pondérés par [MuscleGroup.recoveryFactor].
-  final bool usesPerMuscleFactors;
-
-  double _factor(MuscleGroup muscle) => usesPerMuscleFactors ? muscle.recoveryFactor : 1.0;
-
-  double readyHoursFor(MuscleGroup muscle) => thresholds.normalized.readyHours * _factor(muscle);
-
-  double fatiguedHoursFor(MuscleGroup muscle) =>
-      thresholds.normalized.fatiguedHours * _factor(muscle);
 
   /// Calcule l'état complet d'un muscle à partir de sa dernière sollicitation.
   MuscleStatus status(
@@ -60,8 +49,8 @@ class RecoveryEngine {
 
     final hours = reference.difference(lastTrained).inMinutes / 60.0;
     final elapsed = hours < 0 ? 0.0 : hours;
-    final red = t.fatiguedHours * _factor(muscle) * sessionWeight;
-    final green = t.readyHours * _factor(muscle) * sessionWeight;
+    final red = t.fatiguedHours * sessionWeight;
+    final green = t.readyHours * sessionWeight;
 
     final span = t.fullNeglectHours - t.neglectHours;
     final neglect = span > 0 ? ((elapsed - t.neglectHours) / span).clamp(0.0, 1.0) : 0.0;

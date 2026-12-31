@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,7 @@ class WorkoutSession implements TrainedSession {
     required this.muscles,
     this.type = TrainingType.hypertrophy,
     this.eccentric = false,
+    this.reserve = false,
     this.comment = '',
   });
 
@@ -46,6 +48,9 @@ class WorkoutSession implements TrainedSession {
   /// Travail excentrique accentué (freinage sous charge).
   final bool eccentric;
 
+  /// Séries arrêtées avant l'échec, avec des répétitions en réserve.
+  final bool reserve;
+
   final String comment;
 
   String get title =>
@@ -54,7 +59,9 @@ class WorkoutSession implements TrainedSession {
   /// Coefficient transmis au moteur de récupération.
   @override
   double get recoveryWeight =>
-      type.recoveryFactor * (eccentric ? TrainingType.eccentricRecoveryBonus : 1.0);
+      type.recoveryFactor *
+      (eccentric ? TrainingType.eccentricRecoveryBonus : 1.0) *
+      (reserve ? TrainingType.reserveRecoveryFactor : 1.0);
 }
 
 /// Séance cardio, sans effet sur la récupération musculaire.
@@ -120,14 +127,17 @@ class Settings {
   static const double _baseFatiguedHours = 24;
   static const double _baseReadyHours = 72;
 
-  /// La taille du muscle n'est plus un réglage : elle est prise en compte
-  /// d'office avec le profil, et ignorée en mode manuel.
-  bool get usesPerMuscleFactors => usesProfileModel;
-
   /// Sans adaptation au profil, rien n'est pondéré : les durées saisies
   /// s'appliquent telles quelles, à tous les muscles.
   double get globalRecoveryFactor =>
-      usesProfileModel ? profile.recoveryFactor * shift.recoveryMultiplier : 1.0;
+      usesProfileModel
+          ? profile.experience.recoveryFactor * restFactor
+          : 1.0;
+
+  /// Sommeil court et travail de nuit agissent par la même voie, le manque de
+  /// sommeil : on retient le plus pénalisant, sans les cumuler.
+  double get restFactor =>
+      math.max(profile.sleep.recoveryFactor, shift.recoveryMultiplier);
 
   RecoveryThresholds get thresholds => RecoveryThresholds(
         fatiguedHours: usesProfileModel ? _baseFatiguedHours : fatiguedHours,
@@ -342,7 +352,6 @@ Map<MuscleGroup, MuscleStatus> _statusesAt(Ref ref, DateTime moment) {
   final settings = ref.watch(settingsProvider);
   return RecoveryEngine(
     thresholds: settings.thresholds,
-    usesPerMuscleFactors: settings.usesPerMuscleFactors,
   ).statuses(ref.watch(sessionsProvider), now: moment);
 }
 
@@ -369,30 +378,12 @@ final recoveryMessageProvider = Provider<String>(
   (ref) => const WorkoutRecommender().recoveryMessage(ref.watch(statusesProvider)),
 );
 
-/// Régime dominant des trois dernières semaines, utilisé par le calcul
-/// nutritionnel. À défaut d'historique récent, l'hypertrophie sert de défaut.
-final dominantTypeProvider = Provider<TrainingType>((ref) {
-  final now = ref.watch(nowProvider);
-  final recent = ref.watch(sessionsProvider).where(
-        (s) => !s.date.isAfter(now) && now.difference(s.date).inDays < 21,
-      );
-  if (recent.isEmpty) return TrainingType.hypertrophy;
-
-  final counts = <TrainingType, int>{};
-  for (final session in recent) {
-    counts[session.type] = (counts[session.type] ?? 0) + 1;
-  }
-  return counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-});
-
 /// Plan nutritionnel, `null` tant que le profil est incomplet.
 final nutritionProvider = Provider<NutritionPlan?>((ref) {
   final settings = ref.watch(settingsProvider);
   return NutritionCalculator.calculate(
     profile: settings.profile,
     sessionsPerWeek: settings.weeklyGoal,
-    shift: settings.shift,
     goal: settings.dietGoal,
-    dominantType: settings.tracksTrainingType ? ref.watch(dominantTypeProvider) : null,
   );
 });

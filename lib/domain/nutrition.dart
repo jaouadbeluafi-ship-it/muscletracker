@@ -10,8 +10,8 @@
 ///      10 % sur un individu donné.
 ///   2. Dépense totale — multiplication par un facteur d'activité, choisi
 ///      selon la fréquence d'entraînement et l'activité professionnelle.
-///   3. Surplus énergétique — un excédent modéré (10 à 15 %) suffit à la
-///      prise de muscle. Au-delà, le gain supplémentaire est surtout adipeux.
+///   3. Surplus énergétique — 8 %. Entre 5 et 15 %, un surplus plus grand
+///      ajoute surtout du gras (Helms, 2023).
 ///   4. Répartition des macronutriments — protéines et lipides fixés par
 ///      kilogramme de poids, glucides en complément.
 ///
@@ -36,8 +36,9 @@
 /// ───────────────────────────────────────────────────────────────────────────
 library;
 
+import 'dart:math' as math;
+
 import '../core/language.dart';
-import 'training_type.dart';
 import 'user_profile.dart';
 
 /// Objectif alimentaire. Les coefficients suivent les repères usuels :
@@ -46,13 +47,13 @@ import 'user_profile.dart';
 /// protéines montent en sèche, où elles protègent le muscle malgré le
 /// déficit énergétique.
 enum DietGoal {
-  cut('cut', 'Sèche', 0.82, 0.35,
+  cut('cut', 'Sèche', 0.82, 0.2,
       'Déficit modéré : perdre du gras en préservant le muscle.',
       'Cut', 'Moderate deficit: lose fat while keeping your muscle.'),
   maintain('maintain', 'Maintien', 1.00, 0.0,
       'Stabiliser le poids et progresser à composition constante.',
       'Maintain', 'Hold your weight steady while you keep getting stronger.'),
-  bulk('bulk', 'Prise de masse', 1.12, 0.0,
+  bulk('bulk', 'Prise de masse', 1.08, 0.0,
       'Surplus léger : construire du muscle en limitant la prise de gras.',
       'Bulk', 'Small surplus: build muscle while keeping fat gain low.');
 
@@ -114,17 +115,30 @@ class FoodEquivalent {
 }
 
 abstract final class NutritionCalculator {
+  /// Pas d'objectif de calories avant 18 ans : la croissance change tout.
+  static const int adultAge = 18;
+
+  /// En dessous de cet indice de masse corporelle, un déficit serait risqué.
+  static const double _minimumBmiForCut = 18.5;
+
+  static bool isMinor(UserProfile p) => p.age != null && p.age! < adultAge;
+
+  /// Objectif réellement appliqué : pas de sèche en cas de poids trop bas.
+  static DietGoal safeGoal(UserProfile p, DietGoal goal) {
+    final h = p.heightCm, w = p.weightKg;
+    if (goal != DietGoal.cut || h == null || w == null || h < 100) return goal;
+    final bmi = w / ((h / 100) * (h / 100));
+    return bmi < _minimumBmiForCut ? DietGoal.maintain : goal;
+  }
 
   /// Niveau d'activité, hors séances de musculation déjà comptées.
-  static double _activityFactor(int sessionsPerWeek, ShiftType shift) {
-    // Le travail posté implique généralement une activité debout soutenue.
-    final base = switch (sessionsPerWeek) {
+  static double _activityFactor(int sessionsPerWeek) {
+    return switch (sessionsPerWeek) {
       <= 1 => 1.35,
       2 || 3 => 1.45,
       4 || 5 => 1.60,
       _ => 1.72,
     };
-    return shift == ShiftType.rest ? base : base + 0.05;
   }
 
   /// Métabolisme de base — équation de Mifflin-St Jeor.
@@ -150,15 +164,13 @@ abstract final class NutritionCalculator {
   static NutritionPlan? calculate({
     required UserProfile profile,
     required int sessionsPerWeek,
-    required ShiftType shift,
     DietGoal goal = DietGoal.bulk,
-    TrainingType? dominantType,
   }) {
     final weight = profile.weightKg;
     final height = profile.heightCm;
     final age = profile.age;
     if (weight == null || height == null || age == null) return null;
-    if (weight < 30 || height < 100 || age < 14 || age > 100) return null;
+    if (weight < 30 || height < 100 || age < adultAge || age > 100) return null;
 
     final bmr = _basalMetabolicRate(
       weightKg: weight,
@@ -167,23 +179,19 @@ abstract final class NutritionCalculator {
       sex: profile.sex,
     );
 
-    final maintenance = bmr * _activityFactor(sessionsPerWeek, shift);
+    final maintenance = bmr * _activityFactor(sessionsPerWeek);
 
-    // En prise de masse, le débutant tolère un surplus un peu plus large.
-    final factor = goal == DietGoal.bulk &&
-            profile.experience == TrainingExperience.beginner
-        ? 1.15
-        : goal.calorieFactor;
-    final target = maintenance * factor;
+    goal = safeGoal(profile, goal);
+    // Jamais sous le métabolisme de base.
+    final target = math.max(maintenance * goal.calorieFactor, bmr);
 
     // Protéines : le pratiquant avancé, plus proche de son plafond, tire
     // parti d'un apport un peu plus élevé.
     final proteinPerKg = switch (profile.experience) {
-          TrainingExperience.beginner => 1.7,
-          TrainingExperience.intermediate => 1.9,
-          TrainingExperience.advanced => 2.1,
-        } *
-            (dominantType?.proteinFactor ?? 1.0) +
+          TrainingExperience.beginner => 1.6,
+          TrainingExperience.intermediate => 1.8,
+          TrainingExperience.advanced => 2.0,
+        } +
         goal.proteinBonus;
 
     final proteinGrams = weight * proteinPerKg;

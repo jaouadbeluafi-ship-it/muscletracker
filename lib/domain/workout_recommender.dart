@@ -118,8 +118,8 @@ class WorkoutRecommender {
       }
       final days = ((oldest.hoursSince ?? 0) / 24).round();
       return tr('${oldest.muscle.displayName} : aucune séance depuis $days jours. '
-          'Le désentraînement commence.', '${oldest.muscle.displayName}: $days days since the last workout. '
-              'You’re starting to lose progress.');
+          'C\'est le moment d\'y revenir.', '${oldest.muscle.displayName}: $days days since the last workout. '
+              'Time to get back to it.');
     }
 
     if (fatigued.isNotEmpty) {

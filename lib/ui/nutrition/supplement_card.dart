@@ -20,6 +20,15 @@ Color evidenceColor(EvidenceLevel level) => switch (level) {
       EvidenceLevel.weak => Palette.muted,
     };
 
+Widget _limit(BuildContext context, Supplement item) => Text(
+      tr('Au-dessus de la limite conseillée : ${item.dailyLimit!.round()} ${item.unit} par jour.',
+          'Above the recommended limit of ${item.dailyLimit!.round()} ${item.unit} a day.'),
+      style: Theme.of(context)
+          .textTheme
+          .labelSmall
+          ?.copyWith(color: Palette.danger, fontWeight: FontWeight.w600),
+    );
+
 class SupplementCard extends ConsumerWidget {
   const SupplementCard({super.key});
 
@@ -138,6 +147,8 @@ class SupplementCard extends ConsumerWidget {
                           )),
                   Text(subtitle.toString(),
                       style: Theme.of(context).textTheme.labelSmall),
+                  if (entry != null && entry.exceeds(goal.dose * goal.perDay))
+                    _limit(context, entry),
                 ],
               ),
             ),
@@ -188,10 +199,10 @@ class SupplementPicker extends ConsumerWidget {
 
           const SizedBox(height: Insets.md),
           Text(
-            tr('Les niveaux de preuve renvoient à la littérature sportive, pas à un '
+            tr('Le niveau de preuve porte sur la force et le muscle. Ce n’est pas un '
             'avis médical. En cas de traitement en cours, de pathologie rénale ou '
             'hépatique, ou de grossesse, demandez l\'avis d\'un professionnel de '
-            'santé avant toute supplémentation.', 'Evidence levels come from sports science research and aren’t medical '
+            'santé avant toute supplémentation.', 'Evidence levels are about strength and muscle. This isn’t medical '
                 'advice. If you take medication, have kidney or liver disease, or are '
                 'pregnant, talk to a health professional before taking any supplement.'),
             style: Theme.of(context).textTheme.labelSmall,
@@ -255,6 +266,11 @@ class SupplementPicker extends ConsumerWidget {
               ],
             ),
           ),
+          if (mine != null && item.exceeds(mine.dose * mine.perDay))
+            Padding(
+              padding: const EdgeInsets.only(left: 34, top: 6),
+              child: _limit(context, item),
+            ),
           if (mine != null)
             Padding(
               padding: const EdgeInsets.only(left: 32, top: 10),

@@ -66,6 +66,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
   late DateTime? _date = widget.session?.date;
   late TrainingType _type = widget.session?.type ?? TrainingType.hypertrophy;
   late bool _eccentric = widget.session?.eccentric ?? false;
+  late bool _reserve = widget.session?.reserve ?? false;
 
   bool get _editing => widget.session != null;
 
@@ -112,6 +113,13 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
                 const SizedBox(height: Insets.lg),
                 Text(tr('Nature de l\'entraînement', 'Type of training'), style: text.titleSmall),
                 for (final type in TrainingType.values) _typeRow(type),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('Arrêt avant l’échec', 'Stopped short of failure'), style: text.bodyMedium),
+                  subtitle: Text(tr('Il restait des répétitions en réserve : récupération plus courte.', 'You had reps left in the tank, so recovery is shorter.'), style: text.labelSmall),
+                  value: _reserve,
+                  onChanged: (v) => setState(() => _reserve = v),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(tr('Descentes lentes ou freinées', 'Slow lowering phase'), style: text.bodyMedium),
@@ -222,6 +230,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
       muscles: MuscleGroup.sorted(_muscles),
       type: _type,
       eccentric: _eccentric,
+      reserve: _reserve,
       comment: previous?.comment ?? '',
     );
 

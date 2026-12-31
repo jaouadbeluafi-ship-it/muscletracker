@@ -19,6 +19,7 @@ import '../../domain/user_profile.dart';
 import '../../state/app_state.dart';
 import '../body/color_guide.dart';
 import 'privacy_page.dart';
+import 'sources_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -78,7 +79,7 @@ class SettingsPage extends ConsumerWidget {
 
     return _Card(
       title: tr('Profil', 'Profile'),
-      subtitle: tr('Ajuste les temps de récupération et les apports journaliers.', 'Used to adjust your recovery times and daily nutrition.'),
+      subtitle: tr('Âge, taille, poids et sexe servent aux repères alimentaires. Expérience et sommeil, à la récupération.', 'Age, height, weight, and sex set your nutrition estimates. Experience and sleep set your recovery.'),
       children: [
         _Dropdown<BiologicalSex>(
           label: tr('Sexe', 'Sex'),
@@ -178,22 +179,15 @@ class SettingsPage extends ConsumerWidget {
     return _Card(
       title: tr('Temps de récupération', 'Recovery times'),
       subtitle: settings.usesProfileModel
-          ? tr('Calculés à partir de votre profil et de la taille de chaque muscle.', 'Based on your profile and the size of each muscle.')
+          ? tr('Calculés selon votre expérience, votre sommeil et votre poste.', 'Based on your experience, sleep, and work shift.')
           : tr('Mode manuel : ces durées s\'appliquent à tous les muscles.', 'Manual mode: these times apply to every muscle.'),
       children: [
         if (settings.usesProfileModel) ...[
-          // En mode profil, la taille du muscle est prise en compte d'office :
-          // montrer les durées obtenues vaut mieux qu'un coefficient abstrait.
-          for (final entry in [
-            (tr('Abdominaux, mollets, avant-bras', 'Abs, calves, forearms'), 0.65),
-            (tr('Pectoraux, dorsaux, épaules', 'Chest, lats, shoulders'), 1.0),
-            (tr('Quadriceps', 'Quads'), 1.15),
-          ])
-            _Readout(
-              label: entry.$1,
-              value: '${(t.readyHours * entry.$2).round()} h',
-              color: RecoveryState.ready.color,
-            ),
+          _Readout(
+            label: tr('Chaque muscle est prêt après', 'Each muscle is ready after'),
+            value: '${t.readyHours.round()} h',
+            color: RecoveryState.ready.color,
+          ),
           _Note(tr('Désactivez l\'adaptation au profil pour fixer vous-même ces durées.', 'Turn off profile adjustment to set these times yourself.')),
         ] else ...[
           _Slider(
@@ -240,9 +234,9 @@ class SettingsPage extends ConsumerWidget {
           max: 14,
           onChanged: (v) => apply(settings.copyWith(weeklyGoal: v.round())),
         ),
-        _Note(tr('Sans stimulus, la force décline après deux à trois semaines : '
-            'c\'est le seuil bleu.', 'Without training, strength starts to drop after two to three weeks. '
-                'That’s what blue means.')),
+        _Note(tr('Sans entraînement, la force tient environ trois semaines, puis baisse. '
+            'Le bleu vous prévient avant.', 'Without training, strength holds for about three weeks, then drops. '
+                'Blue warns you before that.')),
       ],
     );
   }
@@ -459,6 +453,14 @@ class SettingsPage extends ConsumerWidget {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text(tr('Sources scientifiques', 'Scientific sources')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const SourcesPage(),
+            )),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(tr('Confidentialité', 'Privacy')),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -503,16 +505,15 @@ class RecoveryModelPage extends ConsumerWidget {
             _Card(
               title: tr('Décomposition', 'Breakdown'),
               children: [
-                for (final row in profile.breakdown)
-                  _Readout(
-                    label: row.label,
-                    value: '${row.factor.toStringAsFixed(2)} ×',
-                    color: tint(row.factor),
-                  ),
                 _Readout(
-                  label: tr('Poste de travail', 'Work shift'),
-                  value: '${settings.shift.recoveryMultiplier.toStringAsFixed(2)} ×',
-                  color: tint(settings.shift.recoveryMultiplier),
+                  label: tr('Expérience', 'Experience'),
+                  value: '${profile.experience.recoveryFactor.toStringAsFixed(2)} ×',
+                  color: tint(profile.experience.recoveryFactor),
+                ),
+                _Readout(
+                  label: tr('Sommeil et travail de nuit', 'Sleep and night work'),
+                  value: '${settings.restFactor.toStringAsFixed(2)} ×',
+                  color: tint(settings.restFactor),
                 ),
                 const Divider(),
                 _Readout(
@@ -534,19 +535,14 @@ class RecoveryModelPage extends ConsumerWidget {
             _Card(
               title: tr('Ce que vaut ce calcul', 'How reliable is this?'),
               children: [
-                _Note(tr('Ce modèle combine des ordres de grandeur publiés sur la '
-                    'récupération musculaire. Il n\'existe pas aujourd\'hui '
-                    'd\'équation validée reliant un profil à une durée exacte : '
-                    'ces coefficients sont une aide à la décision, pas une mesure.', 'This model combines ballpark figures from published research on '
-                        'muscle recovery. No validated equation can turn a profile into '
-                        'an exact time, so treat these numbers as a guide, not a measurement.')),
-                _Note(tr('Du plus au moins étayé : expérience d\'entraînement et '
-                    'sommeil sont les facteurs les plus solides, l\'âge est bien '
-                    'documenté, l\'effet du sexe est réel mais modeste, et la '
-                    'corpulence est le facteur le plus faible — son influence est '
-                    'plafonnée à quelques pour cent.', 'Training experience and sleep have the strongest evidence. Age is '
-                        'well documented. Sex has a real but small effect. Body size has the '
-                        'weakest evidence, so its influence is capped at a few percent.')),
+                _Note(tr('La base de 72 h vient d\'études sur des séries menées à '
+                    'l\'échec. Aucune formule validée ne donne une durée exacte '
+                    'pour une personne : les coefficients sont nos estimations.', 'The 72-hour starting point comes from studies of sets taken to '
+                        'failure. No validated formula gives an exact time for one '
+                        'person, so the multipliers are our estimates.')),
+                _Note(tr('L\'âge, le sexe, la corpulence et la taille du muscle ne '
+                    'comptent pas : les études ne montrent pas d\'effet net.', 'Age, sex, body size, and muscle size don’t count: studies show '
+                        'no clear effect.')),
                 _Note(tr('En cas de douleur inhabituelle, de blessure ou de '
                     'pathologie, demandez l\'avis d\'un professionnel de santé.', 'If you have unusual pain, an injury, or a medical condition, '
                         'talk to a health professional.')),

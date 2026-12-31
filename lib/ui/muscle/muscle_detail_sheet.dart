@@ -70,9 +70,6 @@ class MuscleDetailSheet extends StatelessWidget {
             _row(context, tr('Dernière séance', 'Last workout'),
                 status.lastTrained == null ? tr('Jamais', 'Never') : Formatters.dateAndTime(status.lastTrained!)),
             _row(context, tr('Temps écoulé', 'Time since'), Formatters.elapsed(status.hoursSince)),
-            if (status.state == RecoveryState.neglected && status.hoursSince != null)
-              _row(context, tr('Désentraînement', 'Without training'),
-                  tr('${(status.hoursSince! / 24).round()} jours sans stimulus', '${(status.hoursSince! / 24).round()} days')),
             if (status.readyDate != null)
               _row(context, tr('Repos jusqu’à', 'Rest until'),
                   Formatters.readyAt(status.readyDate!, DateTime.now())),

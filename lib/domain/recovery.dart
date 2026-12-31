@@ -34,9 +34,9 @@ enum RecoveryState {
   ),
   neglected(
     'Délaissé',
-    'Aucune sollicitation depuis longtemps. Le désentraînement s\'amorce : à reprogrammer en priorité.',
+    'Prêt, et sans séance depuis longtemps. La force tient environ trois semaines, puis baisse : reprenez-le en priorité.',
     'Overdue',
-    'It’s been a while. You’re starting to lose progress here, so train it soon.',
+    'Ready, and it’s been a while. Strength holds for about three weeks, then drops. Put it first.',
   );
 
   const RecoveryState(
@@ -184,9 +184,8 @@ class RecoveryThresholds {
   /// Durée au-delà de laquelle le bleu est saturé.
   final double fullNeglectHours;
 
-  /// Repères issus de la littérature sur le désentraînement : la force est
-  /// globalement préservée deux à trois semaines sans stimulus, puis décline
-  /// nettement au-delà de trois à quatre semaines.
+  /// La force se maintient jusqu'à trois semaines environ sans stimulus, puis
+  /// décline (McMaster, 2013). Le bleu, à 14 jours, prévient avant la baisse.
   static const RecoveryThresholds initial = RecoveryThresholds(
     fatiguedHours: 24,
     readyHours: 72,

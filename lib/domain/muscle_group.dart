@@ -46,34 +46,34 @@ enum BodyFigure {
 
 enum MuscleGroup {
   // Face
-  chest('chest', 'Pectoraux', 'Pectoraux', 'Chest', MuscleRegion.push, 1.0, 'Pectoraux',
+  chest('chest', 'Pectoraux', 'Pectoraux', 'Chest', MuscleRegion.push, 'Pectoraux',
       Icons.fitness_center, {BodySide.front}),
-  shoulders('shoulders', 'Épaules', 'Épaules', 'Shoulders', MuscleRegion.push, 1.0, 'Épaules',
+  shoulders('shoulders', 'Épaules', 'Épaules', 'Shoulders', MuscleRegion.push, 'Épaules',
       Icons.accessibility_new, {BodySide.front}),
-  biceps('biceps', 'Biceps', 'Biceps', 'Biceps', MuscleRegion.pull, 0.85, 'Bras',
+  biceps('biceps', 'Biceps', 'Biceps', 'Biceps', MuscleRegion.pull, 'Bras',
       Icons.sports_martial_arts, {BodySide.front}),
-  forearms('forearms', 'Avant-bras', 'Avant-bras', 'Forearms', MuscleRegion.pull, 0.65, 'Bras',
+  forearms('forearms', 'Avant-bras', 'Avant-bras', 'Forearms', MuscleRegion.pull, 'Bras',
       Icons.back_hand, {BodySide.front, BodySide.back}),
-  abs('abs', 'Abdominaux', 'Abdominaux', 'Abs', MuscleRegion.core, 0.65, 'Abdominaux',
+  abs('abs', 'Abdominaux', 'Abdominaux', 'Abs', MuscleRegion.core, 'Abdominaux',
       Icons.self_improvement, {BodySide.front}),
-  quadriceps('quadriceps', 'Quadriceps', 'Quadris', 'Quads', MuscleRegion.legs, 1.15, 'Jambes',
+  quadriceps('quadriceps', 'Quadriceps', 'Quadris', 'Quads', MuscleRegion.legs, 'Jambes',
       Icons.directions_walk, {BodySide.front}),
-  calves('calves', 'Mollets', 'Mollets', 'Calves', MuscleRegion.legs, 0.65, 'Jambes',
+  calves('calves', 'Mollets', 'Mollets', 'Calves', MuscleRegion.legs, 'Jambes',
       Icons.directions_run, {BodySide.front, BodySide.back}),
   // Dos
-  traps('traps', 'Trapèzes', 'Trapèzes', 'Traps', MuscleRegion.pull, 0.85, 'Dos',
+  traps('traps', 'Trapèzes', 'Trapèzes', 'Traps', MuscleRegion.pull, 'Dos',
       Icons.expand, {BodySide.back}),
-  rearDelts('rearDelts', 'Deltoïdes postérieurs', 'Delt. post.', 'Rear delts', MuscleRegion.pull, 0.85,
+  rearDelts('rearDelts', 'Deltoïdes postérieurs', 'Delt. post.', 'Rear delts', MuscleRegion.pull,
       'Épaules', Icons.accessibility_new, {BodySide.back}),
-  lats('lats', 'Dorsaux', 'Dorsaux', 'Lats', MuscleRegion.pull, 1.0, 'Dos',
+  lats('lats', 'Dorsaux', 'Dorsaux', 'Lats', MuscleRegion.pull, 'Dos',
       Icons.airline_seat_flat, {BodySide.back}),
-  lowerBack('lowerBack', 'Lombaires', 'Lombaires', 'Lower back', MuscleRegion.core, 0.85, 'Dos',
+  lowerBack('lowerBack', 'Lombaires', 'Lombaires', 'Lower back', MuscleRegion.core, 'Dos',
       Icons.airline_seat_recline_normal, {BodySide.back}),
-  triceps('triceps', 'Triceps', 'Triceps', 'Triceps', MuscleRegion.push, 0.85, 'Bras',
+  triceps('triceps', 'Triceps', 'Triceps', 'Triceps', MuscleRegion.push, 'Bras',
       Icons.sports_martial_arts, {BodySide.back}),
-  glutes('glutes', 'Fessiers', 'Fessiers', 'Glutes', MuscleRegion.legs, 1.0, 'Jambes',
+  glutes('glutes', 'Fessiers', 'Fessiers', 'Glutes', MuscleRegion.legs, 'Jambes',
       Icons.airline_seat_legroom_extra, {BodySide.back}),
-  hamstrings('hamstrings', 'Ischio-jambiers', 'Ischios', 'Hamstrings', MuscleRegion.legs, 1.0, 'Jambes',
+  hamstrings('hamstrings', 'Ischio-jambiers', 'Ischios', 'Hamstrings', MuscleRegion.legs, 'Jambes',
       Icons.directions_run, {BodySide.back});
 
   const MuscleGroup(
@@ -82,7 +82,6 @@ enum MuscleGroup {
     this._frenchShort,
     this._english,
     this.region,
-    this.recoveryFactor,
     this.defaultTemplateName,
     this.icon,
     this.visibleSides,
@@ -96,10 +95,6 @@ enum MuscleGroup {
   /// Nom court, pour les étiquettes et les listes serrées.
   String get shortName => tr(_frenchShort, _english);
   final MuscleRegion region;
-
-  /// Coefficient appliqué aux seuils globaux : les petits muscles
-  /// récupèrent plus vite que les grosses masses.
-  final double recoveryFactor;
 
   final String defaultTemplateName;
   final IconData icon;

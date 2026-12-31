@@ -7,22 +7,14 @@
 /// métaboliques différentes, ce qui décale la durée de récupération. Les
 /// coefficients traduisent des tendances documentées, pas des mesures :
 ///
-///   • Puissance / force — charges lourdes, peu de répétitions. Fatigue
-///     surtout nerveuse. Peu de volume total, donc peu de dommage
-///     structurel : la récupération musculaire est plutôt rapide, mais le
-///     système nerveux demande du repos entre les séances lourdes.
-///   • Hypertrophie — charges modérées, volume élevé, séries proches de
-///     l'échec. C'est le régime qui génère le plus de dommage musculaire et
-///     de courbatures : récupération la plus longue. Sert de référence (1,0).
-///   • Endurance de force — charges légères, séries longues. Fatigue
-///     surtout métabolique, dommage structurel limité : récupération rapide.
+///   • À l'échec, les séries courtes et lourdes fatiguent moins longtemps que
+///     les séries longues (Pareja-Blanco, 2020) : coefficient réduit pour la
+///     force, aucun rabais pour l'endurance.
+///   • S'arrêter avant l'échec accélère la récupération, surtout entre 24 et
+///     48 h (Morán-Navarro, 2017) : option « répétitions en réserve ».
+///   • Le travail excentrique accentué l'allonge : option dédiée.
 ///
-/// Le travail excentrique accentué (descentes lentes, freinage) allonge
-/// nettement la récupération, quel que soit le régime : d'où l'option
-/// dédiée plutôt qu'un quatrième régime.
-///
-/// Ces valeurs restent des estimations. La sensation — douleur, force
-/// disponible — prime sur tout calcul.
+/// Le sens de chaque effet est établi, son ampleur exacte est estimée.
 /// ───────────────────────────────────────────────────────────────────────────
 library;
 
@@ -38,7 +30,6 @@ enum TrainingType {
     '1 to 5 reps with heavy weights (85% of your max or more), 3 to 5 minutes '
         'of rest. Goal: lift heavier.',
     0.85,
-    1.0,
   ),
   hypertrophy(
     'hypertrophy',
@@ -49,7 +40,6 @@ enum TrainingType {
     '6 to 12 reps with moderate weights (65 to 85%), 1 to 3 minutes of rest, '
         'sets taken close to failure. Goal: build size.',
     1.0,
-    1.0,
   ),
   endurance(
     'endurance',
@@ -59,8 +49,7 @@ enum TrainingType {
     'Muscular endurance',
     '15 reps or more with light weights (under 60%), short rest. '
         'Goal: keep going longer.',
-    0.75,
-    0.95,
+    1.0,
   );
 
   const TrainingType(
@@ -70,7 +59,6 @@ enum TrainingType {
     this._english,
     this._englishDescription,
     this.recoveryFactor,
-    this.proteinFactor,
   );
 
   final String id;
@@ -85,14 +73,13 @@ enum TrainingType {
   /// Coefficient appliqué à la durée de récupération du muscle sollicité.
   final double recoveryFactor;
 
-  /// Ajustement du besoin en protéines. L'écart entre régimes est faible :
-  /// c'est le volume total et l'apport énergétique qui dominent.
-  final double proteinFactor;
-
   static TrainingType fromId(String? id) =>
       values.firstWhere((t) => t.id == id, orElse: () => TrainingType.hypertrophy);
 
   /// Majoration liée au travail excentrique accentué : le freinage sous
   /// charge est la principale cause de dommage musculaire et de courbatures.
   static const double eccentricRecoveryBonus = 1.25;
+
+  /// Séries arrêtées avant l'échec : 48 h au lieu de 72 h.
+  static const double reserveRecoveryFactor = 0.67;
 }

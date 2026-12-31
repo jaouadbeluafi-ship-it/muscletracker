@@ -73,10 +73,34 @@ class _PlatePageState extends ConsumerState<PlatePage> {
         children: [
           Text(tr('Votre assiette du jour', 'What to eat today'), style: text.headlineSmall),
           const SizedBox(height: Insets.md),
-          if (plan == null)
+          if (NutritionCalculator.isMinor(settings.profile))
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(Insets.lg),
+                child: Text(
+                  tr('Avant 18 ans, nous n’affichons pas d’objectif de calories. '
+                          'Un médecin ou un diététicien peut vous guider.',
+                      'We don’t show calorie targets for anyone under 18. A doctor '
+                          'or dietitian can guide you.'),
+                  style: text.bodyMedium,
+                ),
+              ),
+            )
+          else if (plan == null)
             _missingProfile(context)
           else ...[
             _goal(settings),
+            if (NutritionCalculator.safeGoal(settings.profile, settings.dietGoal) !=
+                settings.dietGoal) ...[
+              const SizedBox(height: Insets.sm),
+              Text(
+                tr('Votre poids est déjà bas pour votre taille : nous affichons le '
+                        'maintien. Parlez-en à un médecin avant toute sèche.',
+                    'Your weight is already low for your height, so we’re showing '
+                        'maintenance. Talk to a doctor before cutting.'),
+                style: text.bodySmall?.copyWith(color: Palette.danger),
+              ),
+            ],
             const SizedBox(height: Insets.lg),
             Center(child: _plate(plan)),
             const SizedBox(height: Insets.lg),

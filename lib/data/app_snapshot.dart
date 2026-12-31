@@ -72,6 +72,7 @@ class AppSnapshot {
               'muscles': [for (final m in s.muscles) m.id],
               'type': s.type.id,
               'eccentric': s.eccentric,
+              'reserve': s.reserve,
               'comment': s.comment,
             }
         ],
@@ -139,6 +140,7 @@ class AppSnapshot {
         muscles: muscles,
         type: TrainingType.fromId(row['type'] as String?),
         eccentric: row['eccentric'] == true,
+        reserve: row['reserve'] == true,
         comment: '${row['comment'] ?? ''}',
       ));
     }
