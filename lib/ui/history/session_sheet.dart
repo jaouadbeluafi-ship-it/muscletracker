@@ -1,6 +1,8 @@
 /// Saisie d'une séance : la même feuille sert à enregistrer et à corriger.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,17 +30,104 @@ Future<bool> showSessionSheet(
       builder: (_) => _SessionSheet(session: session, muscles: muscles.toSet()),
     ).then((saved) => saved ?? false);
 
+OverlayEntry? _notice;
+Timer? _noticeTimer;
+
+/// Retire le message en cours, s'il y en a un.
+void hideUndo() {
+  _noticeTimer?.cancel();
+  _noticeTimer = null;
+  _notice?.remove();
+  _notice = null;
+}
+
 /// Message bref avec retour en arrière, à la place d'une confirmation.
-void showUndo(ScaffoldMessengerState messenger, String text, VoidCallback undo) {
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(text),
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 6),
-      persist: false,
-      action: SnackBarAction(label: tr('Annuler', 'Undo'), onPressed: undo),
-    ));
+///
+/// Il se pose sur le titre, en haut : en bas, il cachait le curseur d'heure
+/// juste après l'enregistrement.
+void showUndo(BuildContext context, String text, VoidCallback undo) {
+  hideUndo();
+  final entry = OverlayEntry(
+      builder: (_) => _UndoNotice(
+          text: text,
+          undo: () {
+            hideUndo();
+            undo();
+          }));
+  _notice = entry;
+  // Un lecteur d'écran a besoin de plus de temps pour atteindre « Annuler ».
+  final slow = MediaQuery.maybeOf(context)?.accessibleNavigation ?? false;
+  Overlay.of(context, rootOverlay: true).insert(entry);
+  _noticeTimer = Timer(Duration(seconds: slow ? 20 : 6), hideUndo);
+}
+
+class _UndoNotice extends StatelessWidget {
+  const _UndoNotice({required this.text, required this.undo});
+
+  final String text;
+  final VoidCallback undo;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium;
+    final still = MediaQuery.of(context).disableAnimations;
+    return Positioned(
+      left: 12,
+      right: 12,
+      top: MediaQuery.of(context).padding.top + 8,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: still ? 1 : 0, end: 1),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        builder: (_, t, child) => Opacity(
+          opacity: t,
+          child: Transform.translate(offset: Offset(0, -12 * (1 - t)), child: child),
+        ),
+        child: Semantics(
+          container: true,
+          liveRegion: true,
+          child: Material(
+            color: Palette.ink,
+            elevation: 6,
+            shadowColor: Palette.ink.withOpacity(.35),
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: 50,
+              child: Row(children: [
+                const SizedBox(width: 18),
+                Expanded(
+                  // Toucher le texte libère le titre et les boutons dessous.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: hideUndo,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: undo,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF8FE3C0),
+                    minimumSize: const Size(88, 50),
+                  ),
+                  child: Text(tr('Annuler', 'Undo')),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Enregistre une séance et propose de l'annuler aussitôt.
@@ -46,7 +135,7 @@ void recordSession(BuildContext context, WidgetRef ref, WorkoutSession session) 
   HapticFeedback.mediumImpact();
   final store = ref.read(sessionsProvider.notifier)..put(session);
   ref.invalidate(nowProvider);
-  showUndo(ScaffoldMessenger.of(context), tr('Séance enregistrée : ${session.title}', 'Logged: ${session.title}'),
+  showUndo(context, tr('Enregistré : ${session.title}', 'Logged: ${session.title}'),
       () => store.cancel(session.id));
 }
 
@@ -239,7 +328,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
     } else {
       final store = ref.read(sessionsProvider.notifier)..put(session);
       ref.invalidate(nowProvider);
-      showUndo(ScaffoldMessenger.of(context), tr('Séance corrigée', 'Workout updated'),
+      showUndo(context, tr('Séance corrigée', 'Workout updated'),
           () => store.put(previous));
     }
     Navigator.of(context).pop(true);
@@ -248,7 +337,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
   void _delete() {
     final session = widget.session!;
     final store = ref.read(sessionsProvider.notifier)..cancel(session.id);
-    showUndo(ScaffoldMessenger.of(context), tr('Séance supprimée', 'Workout deleted'),
+    showUndo(context, tr('Séance supprimée', 'Workout deleted'),
         () => store.put(session));
     Navigator.of(context).pop();
   }

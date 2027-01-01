@@ -135,7 +135,7 @@ class _CardioTile extends ConsumerWidget {
               icon: const Icon(Icons.close_rounded, size: 20, color: Palette.muted),
               onPressed: () {
                 final store = ref.read(cardioProvider.notifier)..remove(entry.id);
-                showUndo(ScaffoldMessenger.of(context), tr('Cardio supprimé', 'Cardio deleted'),
+                showUndo(context, tr('Cardio supprimé', 'Cardio deleted'),
                     () => store.put(entry));
               },
             ),

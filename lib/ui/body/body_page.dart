@@ -443,7 +443,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
         ),
         onPressed: () {
           HapticFeedback.selectionClick();
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          hideUndo();
           setState(() {
             _picked
               ..clear()
@@ -580,7 +580,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
   void _toggle(MuscleGroup muscle) {
     HapticFeedback.selectionClick();
     // Le message précédent recouvrirait le bouton d'enregistrement.
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    hideUndo();
     // On enregistre ce qui vient d'être fait : la projection n'a plus cours.
     ref.read(previewHoursProvider.notifier).state = 0;
     setState(() =>
