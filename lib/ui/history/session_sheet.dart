@@ -21,14 +21,17 @@ Future<bool> showSessionSheet(
   BuildContext context, {
   WorkoutSession? session,
   Iterable<MuscleGroup> muscles = const [],
-}) =>
-    showModalBottomSheet<bool>(
+}) {
+  // « Annuler » porterait sur la séance que l'on est en train de corriger.
+  hideUndo();
+  return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _SessionSheet(session: session, muscles: muscles.toSet()),
     ).then((saved) => saved ?? false);
+}
 
 OverlayEntry? _notice;
 Timer? _noticeTimer;
