@@ -32,14 +32,22 @@ class _TurnableState extends State<Turnable> with SingleTickerProviderStateMixin
   late final _angle = AnimationController.unbounded(vsync: this, value: 0);
 
   /// Côté présenté quand l'angle est nul.
-  late BodySide _base = widget.side;
+  late BodySide _base;
 
   /// Côté vers lequel le mouvement se termine.
-  late BodySide _target = widget.side;
+  late BodySide _target;
   double _dragged = 0;
 
   static BodySide _other(BodySide side) =>
       side == BodySide.front ? BodySide.back : BodySide.front;
+
+  // Fixés dès l'ouverture : lus au premier appui seulement, ils prendraient
+  // déjà le nouveau côté, et le corps ne tournerait pas.
+  @override
+  void initState() {
+    super.initState();
+    _base = _target = widget.side;
+  }
 
   @override
   void didUpdateWidget(Turnable old) {
