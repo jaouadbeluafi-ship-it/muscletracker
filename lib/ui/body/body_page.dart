@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/language.dart';
 import '../../anatomy/body_anatomy.dart';
 import '../../anatomy/body_map.dart';
+import '../../anatomy/turnable.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../domain/muscle_group.dart';
@@ -263,14 +264,23 @@ class _BodyPageState extends ConsumerState<BodyPage> {
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            child: Center(
-              child: BodyMap(
-                colors: {for (final s in statuses.values) s.muscle: s.color},
-                side: _side,
-                figure: settings.figure,
-                selected: _picked.toSet(),
-                animated: hours == 0,
-                onTapMuscle: _toggle,
+            child: Turnable(
+              side: _side,
+              onTurn: (side) => setState(() => _side = side),
+              builder: (side) => Center(
+                child: BodyMap(
+                  colors: {for (final s in statuses.values) s.muscle: s.color},
+                  side: side,
+                  figure: settings.figure,
+                  selected: _picked.toSet(),
+                  animated: hours == 0,
+                  descriptions: {
+                    for (final s in statuses.values)
+                      s.muscle: '${s.muscle.displayName}, '
+                          '${_describe(s, now.add(Duration(hours: hours)))}'
+                  },
+                  onTapMuscle: _toggle,
+                ),
               ),
             ),
           ),

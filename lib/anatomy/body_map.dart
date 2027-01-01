@@ -79,6 +79,7 @@ class BodyMap extends StatefulWidget {
     this.figure = BodyFigure.male,
     this.selected = const {},
     this.animated = true,
+    this.descriptions = const {},
     this.onTapMuscle,
   });
 
@@ -93,6 +94,10 @@ class BodyMap extends StatefulWidget {
   /// continu, sinon le corps traîne derrière le doigt.
   final bool animated;
   final ValueChanged<MuscleGroup>? onTapMuscle;
+
+  /// Ce qu'un lecteur d'écran annonce pour chaque muscle. Vide, le corps
+  /// reste une simple image.
+  final Map<MuscleGroup, String> descriptions;
 
   @override
   State<BodyMap> createState() => _BodyMapState();
@@ -158,6 +163,8 @@ class _BodyMapState extends State<BodyMap> with SingleTickerProviderStateMixin {
                   side: widget.side,
                   figure: widget.figure,
                   selected: widget.selected,
+                  descriptions: widget.descriptions,
+                  onTap: widget.onTapMuscle,
                 ),
               ),
             ),
@@ -213,8 +220,12 @@ class _BodyPainter extends CustomPainter {
     required this.side,
     required this.figure,
     required this.selected,
+    required this.descriptions,
+    required this.onTap,
   });
 
+  final Map<MuscleGroup, String> descriptions;
+  final ValueChanged<MuscleGroup>? onTap;
   final Map<MuscleGroup, Color> colors;
   final BodySide side;
   final BodyFigure figure;
@@ -277,6 +288,49 @@ class _BodyPainter extends CustomPainter {
       }
     }
   }
+
+  /// Une zone par muscle pour VoiceOver et TalkBack ; deux quand ses moitiés
+  /// sont écartées, sinon celle des bras recouvrirait le tronc.
+  @override
+  SemanticsBuilderCallback? get semanticsBuilder {
+    final tap = onTap;
+    if (tap == null || descriptions.isEmpty) return null;
+    return (size) {
+      final geometry = _BodyGeometry(size);
+      return [
+        for (final muscle in BodyAnatomy.drawOrder(side))
+          for (final rect in _rects(geometry, muscle))
+            CustomPainterSemantics(
+              rect: rect,
+              properties: SemanticsProperties(
+                label: descriptions[muscle] ?? muscle.displayName,
+                textDirection: TextDirection.ltr,
+                button: true,
+                selected: selected.contains(muscle),
+                onTap: () => tap(muscle),
+              ),
+            ),
+      ];
+    };
+  }
+
+  List<Rect> _rects(_BodyGeometry geometry, MuscleGroup muscle) {
+    final halves = [
+      for (final polygon in BodyAnatomy.polygons(muscle, side, figure: figure))
+        geometry.build([polygon]).getBounds()
+    ];
+    if (halves.length == 2 && halves[1].left - halves[0].right < 12) {
+      return [halves[0].expandToInclude(halves[1])];
+    }
+    return halves;
+  }
+
+  @override
+  bool shouldRebuildSemantics(_BodyPainter old) =>
+      old.side != side ||
+      old.figure != figure ||
+      !setEquals(old.selected, selected) ||
+      !mapEquals(old.descriptions, descriptions);
 
   @override
   bool shouldRepaint(_BodyPainter old) =>
