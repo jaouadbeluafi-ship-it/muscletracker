@@ -18,12 +18,14 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../domain/muscle_group.dart';
 import '../../domain/recovery.dart';
+import '../../domain/session_template.dart';
 import '../../state/app_state.dart';
 import '../history/session_sheet.dart';
 import '../muscle/muscle_detail_sheet.dart';
 import '../settings/settings_page.dart';
 import 'color_guide.dart';
 import 'ready_names.dart';
+import 'template_sheet.dart';
 import 'time_ribbon.dart';
 
 class BodyPage extends ConsumerStatefulWidget {
@@ -287,11 +289,20 @@ class _BodyPageState extends ConsumerState<BodyPage> {
           ..._tags(statuses, now, constraints.biggest, settings.figure),
           if (settings.tracksCardio)
             Positioned(right: 0, bottom: Insets.sm, child: _cardio(settings)),
-          if (suggestions.isNotEmpty && _picked.isEmpty && hours == 0)
+          if (_picked.isEmpty)
             Positioned(
               left: 0,
               bottom: Insets.sm,
-              child: _suggestion(suggestions.first.muscles),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final t in ref.watch(templatesProvider))
+                    _template(t, statuses),
+                  if (suggestions.isNotEmpty && hours == 0)
+                    _suggestion(suggestions.first.muscles),
+                ],
+              ),
             ),
           // À la place exacte de « Conseil » : un second appui au même
           // endroit défait le premier.
@@ -326,7 +337,12 @@ class _BodyPageState extends ConsumerState<BodyPage> {
     // Le coin bas droit appartient au cardio, le coin bas gauche au conseil.
     final settings = ref.watch(settingsProvider);
     final floors = [
-      area.height - height - (settings.showsWorkoutSuggestions || _picked.isNotEmpty ? 60 : 0),
+      area.height -
+          height -
+          (_picked.isNotEmpty
+              ? 60
+              : (settings.showsWorkoutSuggestions ? 60 : 8) +
+                  _templateStep * ref.watch(templatesProvider).length),
       area.height -
           height -
           (settings.tracksCardio ? 58 + 38 * math.min(settings.cardioWeeklyGoal, 3) : 0),
@@ -431,6 +447,67 @@ class _BodyPageState extends ConsumerState<BodyPage> {
     );
   }
 
+  static const double _templateStep = 46;
+
+  /// Séance type : un appui coche ses muscles. La pastille prend la couleur
+  /// du muscle le moins reposé, celui qui décide.
+  Widget _template(SessionTemplate template, Map<MuscleGroup, MuscleStatus> statuses) {
+    final own = [for (final m in template.muscles) if (statuses[m] case final s?) s];
+    final worst = own.reduce((a, b) => b.progress < a.progress ? b : a);
+    return SizedBox(
+      height: _templateStep,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            backgroundColor: Colors.white.withOpacity(0.92),
+            foregroundColor: Palette.ink,
+            minimumSize: const Size(48, 42),
+            padding: const EdgeInsets.fromLTRB(11, 0, 14, 0),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: const StadiumBorder(),
+            textStyle:
+                Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 14),
+          ),
+          onPressed: () => _pickAll(template.muscles),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 11,
+                height: 11,
+                decoration:
+                    BoxDecoration(color: worst.color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 7),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 92),
+                child: Text(template.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    semanticsLabel: worst.progress >= 1
+                        ? tr('${template.name}, prête', '${template.name}, ready')
+                        : tr('${template.name}, au repos', '${template.name}, resting')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Remplace la sélection. Comme au toucher, on revient à l'heure actuelle.
+  void _pickAll(List<MuscleGroup> muscles) {
+    HapticFeedback.selectionClick();
+    hideUndo();
+    ref.read(previewHoursProvider.notifier).state = 0;
+    setState(() {
+      _picked
+        ..clear()
+        ..addAll(muscles);
+    });
+  }
+
   /// Coche d'avance les muscles conseillés ; il ne reste qu'à enregistrer.
   Widget _suggestion(List<MuscleGroup> muscles) => TextButton(
         style: TextButton.styleFrom(
@@ -441,15 +518,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
           shape: const StadiumBorder(),
           textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 14),
         ),
-        onPressed: () {
-          HapticFeedback.selectionClick();
-          hideUndo();
-          setState(() {
-            _picked
-              ..clear()
-              ..addAll(muscles);
-          });
-        },
+        onPressed: () => _pickAll(muscles),
         child: Text(tr('Conseil', 'Suggested')),
       );
 
@@ -510,6 +579,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
 
   Widget _sessionPanel() {
     final text = Theme.of(context).textTheme;
+    final saved = ref.watch(templatesProvider).any((t) => t.covers(_picked));
     return _panel(
       key: const ValueKey('seance'),
       child: Column(
@@ -546,7 +616,22 @@ class _BodyPageState extends ConsumerState<BodyPage> {
                       child: Text(tr('Enregistrer la séance', 'Log workout'))),
                 ),
               ),
-              const SizedBox(width: Insets.sm),
+              const SizedBox(width: 6),
+              IconButton(
+                tooltip: saved
+                    ? tr('Modifier la séance type', 'Edit saved workout')
+                    : tr('Garder comme séance type', 'Save for next time'),
+                style: IconButton.styleFrom(
+                  backgroundColor: Palette.field,
+                  foregroundColor: Palette.ink,
+                  fixedSize: const Size(54, 54),
+                ),
+                onPressed: () => showTemplateSheet(context, _picked),
+                icon: Icon(saved
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_add_outlined),
+              ),
+              const SizedBox(width: 6),
               IconButton(
                 tooltip: tr('Choisir une autre date', 'Pick another date'),
                 style: IconButton.styleFrom(

@@ -16,6 +16,7 @@ import '../domain/muscle_group.dart';
 import '../domain/recovery.dart';
 import '../domain/recovery_engine.dart';
 import '../domain/nutrition.dart';
+import '../domain/session_template.dart';
 import '../domain/supplement.dart';
 import '../domain/training_type.dart';
 import '../domain/user_profile.dart';
@@ -219,6 +220,26 @@ class SessionStore extends StateNotifier<List<WorkoutSession>> {
   void cancel(String id) => _commit(state.where((s) => s.id != id).toList());
 }
 
+/// Séances types, dans l'ordre où elles ont été créées.
+class TemplateStore extends StateNotifier<List<SessionTemplate>> {
+  TemplateStore(this._persistence) : super(_persistence.snapshot.templates);
+
+  final Persistence _persistence;
+
+  void replaceAll(List<SessionTemplate> next) {
+    state = next;
+    _persistence.update((s) => s.copyWith(templates: next));
+  }
+
+  /// Ajoute, ou remplace sur place celle qui porte le même identifiant.
+  void put(SessionTemplate template) => replaceAll([
+        for (final t in state) t.id == template.id ? template : t,
+        if (state.every((t) => t.id != template.id)) template,
+      ]);
+
+  void remove(String id) => replaceAll(state.where((t) => t.id != id).toList());
+}
+
 class CardioStore extends StateNotifier<List<CardioEntry>> {
   CardioStore(this._persistence) : super(_persistence.snapshot.cardio);
 
@@ -267,6 +288,10 @@ class SettingsStore extends StateNotifier<Settings> {
 
 final sessionsProvider = StateNotifierProvider<SessionStore, List<WorkoutSession>>(
     (ref) => SessionStore(ref.watch(persistenceProvider)));
+
+final templatesProvider =
+    StateNotifierProvider<TemplateStore, List<SessionTemplate>>(
+        (ref) => TemplateStore(ref.watch(persistenceProvider)));
 
 final cardioProvider = StateNotifierProvider<CardioStore, List<CardioEntry>>(
     (ref) => CardioStore(ref.watch(persistenceProvider)));
@@ -335,6 +360,7 @@ Future<void> restoreSnapshot(WidgetRef ref, AppSnapshot snapshot) async {
   ref
     ..invalidate(sessionsProvider)
     ..invalidate(cardioProvider)
+    ..invalidate(templatesProvider)
     ..invalidate(settingsProvider)
     ..invalidate(supplementsProvider);
 }

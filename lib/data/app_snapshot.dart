@@ -16,6 +16,7 @@ library;
 import '../core/language.dart';
 import '../domain/muscle_group.dart';
 import '../domain/nutrition.dart';
+import '../domain/session_template.dart';
 import '../domain/supplement.dart';
 import '../domain/training_type.dart';
 import '../domain/user_profile.dart';
@@ -28,6 +29,7 @@ class AppSnapshot {
     this.settings = const Settings(),
     this.supplementGoals = const [],
     this.supplementLog = SupplementLog.empty,
+    this.templates = const [],
   });
 
   final List<WorkoutSession> sessions;
@@ -35,6 +37,7 @@ class AppSnapshot {
   final Settings settings;
   final List<SupplementGoal> supplementGoals;
   final SupplementLog supplementLog;
+  final List<SessionTemplate> templates;
 
   /// Premier lancement : aucune séance enregistrée. L'écran d'accueil
   /// s'en sert pour accueillir l'utilisateur au lieu de l'alerter.
@@ -46,6 +49,7 @@ class AppSnapshot {
     Settings? settings,
     List<SupplementGoal>? supplementGoals,
     SupplementLog? supplementLog,
+    List<SessionTemplate>? templates,
   }) =>
       AppSnapshot(
         sessions: sessions ?? this.sessions,
@@ -53,6 +57,7 @@ class AppSnapshot {
         settings: settings ?? this.settings,
         supplementGoals: supplementGoals ?? this.supplementGoals,
         supplementLog: supplementLog ?? this.supplementLog,
+        templates: templates ?? this.templates,
       );
 
   // ---------------------------------------------------------------------
@@ -112,6 +117,10 @@ class AppSnapshot {
           ],
           'log': supplementLog.toJson(),
         },
+        'templates': [
+          for (final t in templates)
+            {'id': t.id, 'name': t.name, 'muscles': [for (final m in t.muscles) m.id]}
+        ],
       };
 
   /// Lecture tolérante : un champ absent ou corrompu retombe sur sa valeur
@@ -199,12 +208,27 @@ class AppSnapshot {
       ));
     }
 
+    final templates = <SessionTemplate>[];
+    for (final row in rows(json['templates'])) {
+      final ids = row['muscles'];
+      final muscles = [
+        for (final id in ids is List ? ids : const [])
+          if (MuscleGroup.fromId('$id') case final m?) m
+      ];
+      final name = '${row['name'] ?? ''}'.trim();
+      if (muscles.isEmpty || name.isEmpty) continue;
+      if (templates.length == SessionTemplate.maxCount) break;
+      templates.add(SessionTemplate(
+          id: '${row['id'] ?? name}', name: name, muscles: muscles));
+    }
+
     return AppSnapshot(
       sessions: sessions..sort((a, b) => a.date.compareTo(b.date)),
       cardio: cardio,
       settings: settings,
       supplementGoals: goals,
       supplementLog: SupplementLog.fromJson(sup['log']),
+      templates: templates,
     );
   }
 }
