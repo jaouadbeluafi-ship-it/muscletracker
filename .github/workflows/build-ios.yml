@@ -32,6 +32,15 @@ jobs:
           mv /tmp/lib_backup lib
           cp /tmp/pubspec_backup.yaml pubspec.yaml
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PecOuDos" ios/Runner/Info.plist
+          # iPhone seulement : avec l'iPad, Apple exige aussi ses captures.
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2"/TARGETED_DEVICE_FAMILY = 1/g' \
+            ios/Runner.xcodeproj/project.pbxproj
+          P=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad" $P || true
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleLocalizations" $P 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations array" \
+            -c "Add :CFBundleLocalizations:0 string fr" \
+            -c "Add :CFBundleLocalizations:1 string en" $P
 
       - name: Dependances
         run: |
@@ -43,6 +52,14 @@ jobs:
 
       - name: Compilation sans signature
         run: flutter build ios --release --no-codesign
+
+      - name: Controle
+        run: |
+          I=build/ios/iphoneos/Runner.app/Info.plist
+          for k in CFBundleDisplayName CFBundleIdentifier UIDeviceFamily CFBundleLocalizations MinimumOSVersion; do
+            echo "$k : $(/usr/libexec/PlistBuddy -c "Print :$k" $I | tr '\n' ' ')"
+          done | tee controle.txt
+          test "$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' $I | grep -c '[0-9]')" = 1
 
       - name: Resultat
         run: |
