@@ -28,6 +28,7 @@ CE QUE VOUS POUVEZ FAIRE
 • Voir l'état de 14 groupes musculaires, de face et de dos
 • Avancer l'heure avec le curseur pour voir ce qui sera prêt plus tard
 • Enregistrer une séance, puis la corriger, changer sa date ou la supprimer
+• Garder jusqu'à quatre séances types, comme Push, Pull ou Jambes, et voir si elles sont prêtes
 • Adapter les temps de récupération à votre expérience, votre sommeil et au travail de nuit
 • Suivre votre cardio de la semaine
 • Vérifier votre régularité et l'équilibre entre vos muscles

@@ -28,6 +28,7 @@ WHAT YOU CAN DO
 • See the status of 14 muscle groups, front and back
 • Slide forward in time to see what will be ready for your next workout
 • Log a workout in a few taps, then edit it, move it, or delete it
+• Keep up to four workout templates, like Push, Pull, or Legs, and see if they’re ready
 • Adjust recovery times to your experience, sleep, and night shifts
 • Track your weekly cardio
 • Check how consistent and balanced your training is
