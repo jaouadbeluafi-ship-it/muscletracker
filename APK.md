@@ -1,4 +1,4 @@
-# Obtenir l'APK de MuscleTracker
+# Obtenir l'APK de PecOuDos
 
 Compiler une application Android demande le SDK Flutter, le SDK Android et Gradle. **Je n'ai aucun des trois dans mon environnement, et l'accès réseau y est coupé** : je ne peux donc pas produire le fichier APK moi-même. Voici les deux façons de l'obtenir, la première ne demandant rien à installer.
 
@@ -13,7 +13,7 @@ Aucun outil sur votre machine. Environ 10 minutes, la première fois.
 3. Sur la page du dépôt vide : **uploading an existing file**. Glissez tout le contenu du dossier `muscle_tracker_flutter` (y compris le dossier caché `.github`). Validez avec **Commit changes**.
 4. Onglet **Actions** → workflow **Construire l'APK** → bouton **Run workflow**.
 5. Attendez que la pastille passe au vert (5 à 8 minutes).
-6. Cliquez sur l'exécution terminée, puis téléchargez **MuscleTracker-apk** en bas de page.
+6. Cliquez sur l'exécution terminée, puis téléchargez **PecOuDos-apk** en bas de page.
 
 Le fichier arrive en `.zip` : décompressez-le pour récupérer `app-release.apk`.
 
@@ -31,7 +31,7 @@ Si vous préférez tout garder en local :
 flutter doctor          # doit être tout vert pour Android
 
 # 2. Dans le dossier du projet
-flutter create . --platforms=android --project-name muscletracker --org com.muscletracker
+flutter create . --platforms=android --project-name pecoudos --org com.pecoudos
 flutter pub get
 dart run flutter_launcher_icons
 flutter build apk --release

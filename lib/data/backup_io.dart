@@ -37,7 +37,7 @@ abstract final class BackupFile {
   static Future<String?> pick() async {
     final file = await openFile(acceptedTypeGroups: const [
       XTypeGroup(
-        label: 'Sauvegarde MuscleTracker',
+        label: 'Sauvegarde PecOuDos',
         extensions: ['json', 'txt'],
         mimeTypes: ['application/json', 'text/plain', 'application/octet-stream'],
         uniformTypeIdentifiers: ['public.json', 'public.plain-text'],

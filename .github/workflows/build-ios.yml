@@ -27,10 +27,11 @@ jobs:
           mv lib /tmp/lib_backup
           cp pubspec.yaml /tmp/pubspec_backup.yaml
           flutter create . --platforms=ios \
-            --project-name muscletracker --org com.muscletracker
+            --project-name pecoudos --org com.pecoudos
           rm -rf lib
           mv /tmp/lib_backup lib
           cp /tmp/pubspec_backup.yaml pubspec.yaml
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PecOuDos" ios/Runner/Info.plist
 
       - name: Dependances
         run: |

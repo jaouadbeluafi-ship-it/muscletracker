@@ -404,8 +404,8 @@ class SettingsPage extends ConsumerWidget {
 
     final snapshot = Backup.decode(raw);
     if (snapshot == null) {
-      _say(context, tr('Ce fichier n\'est pas une sauvegarde MuscleTracker. '
-          'Rien n\'a été modifié.', 'This isn’t a MuscleTracker backup. Nothing was changed.'));
+      _say(context, tr('Ce fichier n\'est pas une sauvegarde PecOuDos. '
+          'Rien n\'a été modifié.', 'This isn’t a PecOuDos backup. Nothing was changed.'));
       return;
     }
 

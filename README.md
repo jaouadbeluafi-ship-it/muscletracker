@@ -1,4 +1,4 @@
-# Muscle Tracker — Flutter (iOS + Android)
+# PecOuDos — Flutter (iOS + Android)
 
 Portage de l'application SwiftUI vers Flutter, pour publier sur l'App Store **et** le Play Store depuis un seul code.
 

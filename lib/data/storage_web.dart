@@ -14,6 +14,7 @@ import 'package:web/web.dart' as web;
 class RawStore {
   RawStore._();
 
+  // Ancien nom de l'app, gardé exprès : le changer effacerait les séances.
   static const String _key = 'muscletracker.data';
 
   static Future<RawStore> open() async => RawStore._();

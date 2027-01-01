@@ -17,6 +17,7 @@ class RawStore {
 
   final File? _file;
 
+  // Ancien nom de l'app, gardé exprès : le changer effacerait les séances.
   static const String _fileName = 'muscletracker.json';
 
   static Future<RawStore> open() async {

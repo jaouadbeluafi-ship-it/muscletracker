@@ -90,7 +90,7 @@ class Reference {
     Reference(_r, Confidence.estimate,
         'Aucune formule validée ne donne une durée exacte pour une personne. Les ajustements selon l’expérience, le sommeil et le travail de nuit sont nos estimations. Vos sensations passent avant.',
         'No validated formula gives an exact time for one person. The adjustments for experience, sleep, and night work are our estimates. How you feel comes first.',
-        'MuscleTracker'),
+        'PecOuDos'),
     // -- Alimentation
     Reference(_n, Confidence.measured,
         'Au-delà de 1,6 g de protéines par kilo et par jour, le gain de muscle n’augmente plus en moyenne.',

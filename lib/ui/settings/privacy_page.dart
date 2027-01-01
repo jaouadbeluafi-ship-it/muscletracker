@@ -14,7 +14,7 @@ class PrivacyPage extends StatelessWidget {
 
   static const List<(String, String)> _french = [
     ('En bref',
-        'MuscleTracker n\'a ni compte, ni publicité, ni outil de mesure '
+        'PecOuDos n\'a ni compte, ni publicité, ni outil de mesure '
             'd\'audience. Vos données restent sur votre appareil.'),
     ('Ce que vous saisissez',
         'Séances, cardio, compléments, réglages et profil : sexe, âge, taille, '
@@ -41,7 +41,7 @@ class PrivacyPage extends StatelessWidget {
 
   static const List<(String, String)> _english = [
     ('In short',
-        'MuscleTracker has no account, no ads, and no analytics. Your data '
+        'PecOuDos has no account, no ads, and no analytics. Your data '
             'stays on your device.'),
     ('What you enter',
         'Workouts, cardio, supplements, settings, and your profile: sex, age, '

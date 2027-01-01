@@ -36,7 +36,7 @@ jobs:
           mv lib /tmp/lib_backup
           cp pubspec.yaml /tmp/pubspec_backup.yaml
           flutter create . --platforms=web \
-            --project-name muscletracker --org com.muscletracker
+            --project-name pecoudos --org com.pecoudos
           rm -rf lib
           mv /tmp/lib_backup lib
           cp /tmp/pubspec_backup.yaml pubspec.yaml
@@ -93,5 +93,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MuscleTracker-web
+          name: PecOuDos-web
           path: build/web

@@ -24,19 +24,19 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [persistenceProvider.overrideWithValue(persistence)],
-      child: const MuscleTrackerApp(),
+      child: const PecOuDosApp(),
     ),
   );
 }
 
-class MuscleTrackerApp extends ConsumerStatefulWidget {
-  const MuscleTrackerApp({super.key});
+class PecOuDosApp extends ConsumerStatefulWidget {
+  const PecOuDosApp({super.key});
 
   @override
-  ConsumerState<MuscleTrackerApp> createState() => _MuscleTrackerAppState();
+  ConsumerState<PecOuDosApp> createState() => _PecOuDosAppState();
 }
 
-class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
+class _PecOuDosAppState extends ConsumerState<PecOuDosApp>
     with WidgetsBindingObserver {
 
   @override
@@ -72,7 +72,7 @@ class _MuscleTrackerAppState extends ConsumerState<MuscleTrackerApp>
     // Lire les réglages fixe la langue, et reconstruit tout si elle change.
     ref.watch(settingsProvider.select((s) => (s.language, s.units)));
     return MaterialApp(
-      title: 'MuscleTracker',
+      title: 'PecOuDos',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       locale: L10n.locale,

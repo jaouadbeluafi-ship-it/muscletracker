@@ -13,7 +13,7 @@ enum BackupResult { shared, downloaded, cancelled, failed }
 abstract final class Backup {
   static String fileName(DateTime date) {
     String two(int v) => v.toString().padLeft(2, '0');
-    return 'muscletracker-${date.year}-${two(date.month)}-${two(date.day)}';
+    return 'pecoudos-${date.year}-${two(date.month)}-${two(date.day)}';
   }
 
   static String encode(AppSnapshot snapshot) => jsonEncode(snapshot.toJson());
