@@ -93,7 +93,7 @@ class _UndoNotice extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             clipBehavior: Clip.antiAlias,
             child: SizedBox(
-              height: 50,
+              height: 46,
               child: Row(children: [
                 const SizedBox(width: 18),
                 Expanded(
@@ -117,7 +117,7 @@ class _UndoNotice extends StatelessWidget {
                   onPressed: undo,
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF8FE3C0),
-                    minimumSize: const Size(88, 50),
+                    minimumSize: const Size(88, 46),
                   ),
                   child: Text(tr('Annuler', 'Undo')),
                 ),
