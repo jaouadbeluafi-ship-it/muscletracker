@@ -88,8 +88,7 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
                 if (name.isNotEmpty && !full) _save(replaced);
               },
               decoration: InputDecoration(
-                labelText: tr('Nom', 'Name'),
-                hintText: tr('Push, Jambes…', 'Push, Legs…'),
+                hintText: tr('Nom : Push, Jambes…', 'Name: Push, Legs…'),
               ),
             ),
             if (replaced != null || full)

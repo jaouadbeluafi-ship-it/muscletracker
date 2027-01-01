@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import '../core/language.dart';
 import 'muscle_group.dart';
 
 @immutable
@@ -29,7 +30,13 @@ class SessionTemplate {
     final name = picked.length == 1
         ? picked.first.shortName
         : regions.length == 1
-            ? regions.first.title
+            ? switch (regions.first) {
+                // Les mots de la salle, les mêmes dans les deux langues.
+                MuscleRegion.push => 'Push',
+                MuscleRegion.pull => 'Pull',
+                MuscleRegion.legs => tr('Jambes', 'Legs'),
+                MuscleRegion.core => tr('Gainage', 'Core'),
+              }
             : '';
     return name.length > maxNameLength ? '' : name;
   }
