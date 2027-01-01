@@ -80,6 +80,8 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
             const SizedBox(height: Insets.md),
             TextField(
               controller: _name,
+              // Sans nom proposé, il ne reste qu'à l'écrire.
+              autofocus: _name.text.isEmpty,
               maxLength: SessionTemplate.maxNameLength,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
