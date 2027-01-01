@@ -96,7 +96,7 @@ class _TurnableState extends State<Turnable> with SingleTickerProviderStateMixin
   void _end(DragEndDetails details) {
     final speed = details.primaryVelocity ?? 0;
     final flung = speed.abs() > 350 && speed.sign == _dragged.sign;
-    if (_dragged.abs() > 70 || (flung && _dragged.abs() > 18)) {
+    if (_dragged.abs() > 40 || (flung && _dragged.abs() > 18)) {
       HapticFeedback.selectionClick();
       final next = _other(_base);
       _settle(next, _dragged.sign);
