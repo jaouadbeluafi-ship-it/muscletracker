@@ -50,6 +50,7 @@ Forme et santé (App Store) · Santé et remise en forme (Play Store)
 Réponse à donner : aucune donnée collectée par le développeur. À revérifier si l'application change.
 
 ## Visuels
-À refaire : les visuels existants montrent l'ancienne interface et l'ancien nom.
-- App Store : appstore-1 à appstore-5 (1320 × 2868), appstore-icone-1024
-- Play Store : playstore-1 à playstore-5 (1080 × 1920), playstore-banniere (1024 × 500), playstore-icone-512
+Faits le 1er janvier 2027, dans `PecOuDos-visuels-magasins.zip` (remis à Jaouad), sur la vraie app avec des séances d'exemple.
+- App Store : 5 captures par langue (1320 × 2868), icône 1024
+- Play Store : 5 captures par langue (1080 × 1920), bannière par langue (1024 × 500), icône 512
+- L'écran Assiette est laissé de côté : « environ 20 œufs » dessert l'app.

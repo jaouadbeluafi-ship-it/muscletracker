@@ -50,4 +50,4 @@ Health & Fitness (both stores)
 Answer: no data collected by the developer. Check again if the app changes.
 
 ## Screenshots
-Not made yet: they need to be taken in English, on the current interface.
+Made January 1, 2027, in `PecOuDos-visuels-magasins.zip`: 5 per store in English, plus the Play Store banner and icons.
