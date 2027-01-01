@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <base href="/muscletracker/">
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Suivi de récupération musculaire.">
+
+  <!-- Ajout à l'écran d'accueil sur iPhone : sans ces balises, Safari
+       ouvrirait l'application dans un onglet, barre d'adresse comprise,
+       et ses données seraient soumises à la purge des sept jours. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PecOuDos">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+
+  <meta name="theme-color" content="#EEF2F7">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png?v=3">
+  <title>PecOuDos</title>
+
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #EEF2F7; }
+    /* Repère d'attente pendant le telechargement du moteur, au premier
+       lancement seulement : ensuite tout est en cache. */
+    #boot {
+      position: fixed; inset: 0; display: flex; align-items: center;
+      justify-content: center; color: #18222F; background: #EEF2F7;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="boot">Chargement…</div>
+  <script>
+    // Avant le demarrage de l'app, on suit la langue du navigateur.
+    if (!navigator.language.toLowerCase().startsWith("fr")) {
+      document.documentElement.lang = "en";
+      document.getElementById("boot").textContent = "Loading…";
+    }
+  </script>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var boot = document.getElementById('boot');
+      if (boot) boot.remove();
+      keepOffline().catch(function () {});
+    });
+
+    // Garde l'application sur le telephone, une fois l'ecran affiche pour ne
+    // pas ralentir l'ouverture. Une nouvelle version se telecharge ici et
+    // sert a l'ouverture suivante.
+    async function keepOffline() {
+      if (!('serviceWorker' in navigator)) return;
+      // Demande au navigateur de ne pas purger les donnees de l'application.
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(function () {});
+      }
+      const registration =
+          await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      const activate = function (worker) {
+        if (!worker) return;
+        const go = function () {
+          if (worker.state === 'installed') worker.postMessage({ type: 'activate' });
+        };
+        worker.addEventListener('statechange', go);
+        go();
+      };
+      registration.addEventListener('updatefound', function () {
+        activate(registration.installing);
+      });
+      activate(registration.installing);
+      activate(registration.waiting);
+
+      const urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+      const ready = await navigator.serviceWorker.ready;
+      ready.active.postMessage({ type: 'engine', urls: urls });
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
